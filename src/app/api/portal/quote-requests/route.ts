@@ -10,6 +10,7 @@ import { isTrustedRequestOrigin } from "@/lib/request-origin";
 const quoteRequestSchema = z.object({
   title: z.string().trim().min(3).max(160),
   description: z.string().trim().min(10).max(5000),
+  organizationId: z.string().min(1).max(128),
 });
 
 export async function POST(request: Request) {
@@ -49,10 +50,25 @@ export async function POST(request: Request) {
     return portalRateLimitResponse(retryAfter);
   }
 
-  await prisma.$transaction(async (transaction) => {
+  const created = await prisma.$transaction(async (transaction) => {
+    const membership = await transaction.organizationMember.findUnique({
+      where: {
+        organizationId_userId: {
+          organizationId: parsed.data.organizationId,
+          userId: session.user.id,
+        },
+      },
+      select: { id: true },
+    });
+
+    if (!membership) {
+      return false;
+    }
+
     const request = await transaction.quoteRequest.create({
       data: {
         clientId: session.user.id,
+        organizationId: parsed.data.organizationId,
         title: parsed.data.title,
         description: parsed.data.description,
       },
@@ -64,9 +80,16 @@ export async function POST(request: Request) {
         action: "quote.requested",
         entityType: "quoteRequest",
         entityId: request.id,
+        details: { organizationId: parsed.data.organizationId },
       },
     });
+
+    return true;
   });
+
+  if (!created) {
+    return NextResponse.json({ message: "You are not a member of that organization." }, { status: 403 });
+  }
 
   return NextResponse.json({ message: "Quotation request saved." }, { status: 201 });
 }

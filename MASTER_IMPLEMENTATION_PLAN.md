@@ -19,7 +19,7 @@ This plan expands the existing implementation roadmap into verifiable product ph
 - Administrator TOTP enrollment, password reauthentication, recovery codes, sign-in challenge routing, and server-side admin page/API enforcement are implemented. After explicit owner approval, the additive migration was applied only to the original development branch; authenticated enrollment/challenge/recovery testing is still required.
 - Authentication session creation/deletion now writes non-sensitive audit events using the existing `AuditLog` table; password resets revoke existing sessions. Audit persistence errors are logged without failing authentication requests.
 - Administrator bootstrap count, account creation, and promotion are now serialized across concurrent runs by a PostgreSQL transaction-scoped advisory lock; no schema change is required.
-- Define organization membership and tenant boundaries before storing or exposing organization-scoped records.
+- The initial tenant model is shared company records with administrator-managed memberships and no invitation emails. After explicit approval, migration `20261030163000_add_organization_tenancy` was applied only to the original development branch. Existing clients were backfilled into distinct organizations without merging same-name accounts. Client project, quote-request, deliverable and invoice access is membership-scoped; administrators can add/remove verified client members with MFA, rate limits and audit events. Authenticated tenant flows and cross-organization denial still need runtime tests.
 - Add rate-limit, authorization, audit, and account-lifecycle tests.
 - All custom portal mutation endpoints now enforce account-scoped persistent limits using the existing `RateLimit` table; proxy-level controls for anonymous traffic remain required.
 - The administrator dashboard's open-quotation total now includes `responded` requests, which remain open until an administrator closes them; the shared workflow status list is covered by regression tests.
@@ -28,7 +28,7 @@ This plan expands the existing implementation roadmap into verifiable product ph
 - Repository recovery: Git for Windows and the local `main` repository are available. Scans found no high-confidence credential patterns in the tracked snapshot or Git history; `.gitignore` excludes environment files, private keys/certificates, credentials files, secrets directories and build artifacts. The local `.env` is ignored and untracked. The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private; application-code checkpoint `acb62e92ecbb6010f9a0b9618fdd6bcf339dbcc3` was pushed to `origin/main`. See [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md) for recovery steps. This is a source backup only; future commits and pushes still require explicit approval.
 - The new privacy, cookie and terms routes are accessible draft outlines marked `noindex, nofollow`; no legal content is approved yet. Latest browser checks at 390px showed the draft notices and no horizontal overflow.
 - Current hold: the development client test account remains unverified on the last read-only check. Its existing verification link must be retried on the same machine while the localhost app is running; do not resend without approval.
-- The 26-test suite passes. Lint, TypeScript, Prisma validation/generation, and an isolated Next.js 16.4.3 Webpack production build pass; the build includes 35 application routes and excludes local environment files. The approved additive MFA migration was applied to development and verified; no email, account bootstrap, production/backup database change, deployment, commit, or push occurred.
+- The latest tenant batch passed 31 automated tests, lint, TypeScript, Prisma validation/generation, and an isolated Next.js 16.4.3 Webpack production build. `prisma migrate status` reports the development schema up to date; read-only aggregate checks found no owner-membership gaps. Anonymous admin membership and client quote mutations returned 401. No production/backup database change, email, account bootstrap, or deployment occurred in this batch.
 
 ## Phase 2 — Public website
 
@@ -48,7 +48,7 @@ This plan expands the existing implementation roadmap into verifiable product ph
 - Add organization profiles and memberships, quote lifecycle, project/milestone tracking, private document delivery, deliverable approvals, invoices/payment status, support, messaging, notifications, and activity history.
 - Enforce organization-level authorization in server components, APIs, queries, and file access.
 - Test cross-organization denial and normal authorized workflows.
-- Existing user-scoped client dashboard and quote requests remain. Client users can now approve a submitted text work summary or request changes; the API scopes reviews through the owning project and records an audit event. Organization memberships, files, formal quotations, messages, support and invoice actions still need schema/workflow approval and implementation.
+- Client dashboards, quote requests, deliverable reviews and invoices are scoped through shared organization membership. Admin-managed membership controls are implemented and the approved additive migration is applied to development. Existing client users can approve a submitted text work summary or request changes; the API scopes reviews through the owning project and records an audit event. Files, formal quotations, messages, support and authenticated tenant-flow tests remain.
 
 ## Phase 4 — Freelancer portal
 
@@ -62,7 +62,7 @@ This plan expands the existing implementation roadmap into verifiable product ph
 - Add authorized client/organization, freelancer, quote, project, assignment, milestone, deliverable, invoice, support, permission, and audit workflows.
 - Protect privileged operations with MFA, least privilege, validation, audit history, and safe pagination.
 - Test each operation using role- and ownership-specific cases.
-- Existing admin foundations now include freelancer review, project assignment, quote-request status progression, recent users and audit history. Quote status progression is administrative tracking only; no quote pricing, generated quotation or client communication is persisted. MFA code and its approved development migration are in place; authenticated-flow validation, full client/organization management, permissions and remaining operations are outstanding.
+- Existing admin foundations include freelancer review, project assignment, quote-request status progression, recent users, and an MFA-protected paginated audit-history page. Admins can add/remove verified client organization members through a rate-limited and audited endpoint. Quote status progression is administrative tracking only; no quote pricing, generated quotation or client communication is persisted. Authenticated tenant/MFA validation, permissions and remaining operations are outstanding.
 
 ## Phase 6 — Business lifecycle
 
@@ -91,14 +91,14 @@ This plan expands the existing implementation roadmap into verifiable product ph
 - Add server-side validation/authorization, rate limiting, secure headers, CSRF protections appropriate to Better Auth, secure file handling, audit logging, error monitoring, retention controls, deletion/export workflows, and privacy/cookie consent.
 - Record UK GDPR/legal questions for professional review rather than presenting legal advice.
 - Complete a security review and resolve material findings before production.
-- Mutating portal APIs now share strict same-origin checks, and new workflow operations perform role, ownership/assignment and state-transition checks server-side. Database-backed account-scoped rate limits cover all seven custom portal mutation APIs. Baseline response headers set `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`; CSP/HSTS remain gated on host/domain review. Trusted proxy limits for anonymous traffic, organization isolation, authenticated MFA flow validation, file controls, monitoring, retention and a security review remain outstanding.
+- Mutating portal APIs now share strict same-origin checks, and workflow operations perform role, ownership/assignment, organization membership and state-transition checks server-side. Database-backed account-scoped rate limits cover all seven custom portal mutation APIs. Baseline response headers set `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`; CSP/HSTS remain gated on host/domain review. Authenticated cross-organization and MFA flow validation, trusted proxy limits for anonymous traffic, file controls, monitoring, retention and a security review remain outstanding.
 
 ## Phase 10 — Automated quality assurance
 
 - Expand unit, integration, and browser tests across auth, tenant isolation, workflows, files, Graph, and Odoo.
 - Run lint, TypeScript, Prisma validation/generation, migration status, focused tests, and production build checks.
 - Keep external integrations mocked unless a live test is explicitly approved.
-- Latest session-audit checks: ESLint, TypeScript, and all 28 unit tests passed. The prior isolated Next.js 16.4.3 Webpack production build (35 routes) excluded `.env` and did not touch the shared development `.next` output; it was not rerun for this schema-free change.
+- Latest checks: all 33 unit tests, ESLint, TypeScript, Prisma validation/generation, migration status and an isolated Next.js 16.4.3 Webpack production build passed. The build included `/portal/admin/audit`, excluded `.env`, and did not touch the shared development `.next` output.
 
 ## Phase 11 — Production readiness
 
@@ -109,10 +109,10 @@ This plan expands the existing implementation roadmap into verifiable product ph
 
 ## Delivery order and immediate next actions
 
-1. Complete authenticated administrator TOTP enrollment, sign-in challenge, recovery-code, lockout, and admin page/API denial tests. Do not bootstrap an admin or send email without separate approval; production and backup databases remain out of scope.
+1. Complete authenticated administrator TOTP enrollment, sign-in challenge, recovery-code, lockout, organization membership add/remove, and cross-organization denial tests using approved test accounts. Do not bootstrap an admin or send email without separate approval; production and backup databases remain out of scope.
 2. Ask the Microsoft 365 administrator to inspect Exchange **Message trace**, the full 550 5.7.708 NDR, Defender outbound-spam alerts/restricted entities, and outbound policy. Do not change tenant settings or send another test message without approval. Graph HTTP 202 is acceptance, not delivery.
 3. Continue schema-compatible work and add mocked/integration tests where they can be run without external services or database writes.
-4. Before tenant membership, support/messages, timesheets or file storage, prepare additive schema/storage changes and obtain approval before any migration or provider activation.
+4. Run authenticated tenant membership and cross-organization denial tests. Support/messages, timesheets, formal quotation/invoice actions, and file storage still need separate schema/storage design and migration/provider approval.
 5. Confirm Odoo version, approved test endpoint, record ownership/mappings, and credentials before coding or calling the live service. Obtain company-reviewed privacy/legal copy before publishing legal policy pages as approved.
 6. Add trusted proxy-level rate limits for anonymous traffic and runtime integration tests for database-backed portal throttling. Continue avoiding concurrent builds against the development server's shared `.next`.
 

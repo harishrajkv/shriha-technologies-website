@@ -4,6 +4,7 @@ import ClientQuoteRequestForm from "@/components/client-quote-request-form";
 import PortalSetupNotice from "@/components/portal-setup-notice";
 import PortalShell from "@/components/portal-shell";
 import { requirePortalRole } from "@/lib/portal-access";
+import { organizationMembershipFilter } from "@/lib/organization-policy";
 import { prisma } from "@/lib/prisma";
 import { getPortalSetupIssue } from "@/lib/portal-config";
 
@@ -28,6 +29,12 @@ export default async function ClientPortalPage() {
   }
 
   const { user } = await requirePortalRole(["client"]);
+  const memberships = await prisma.organizationMember.findMany({
+    where: { userId: user.id },
+    select: { organization: { select: { id: true, name: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  const organizationFilter = organizationMembershipFilter(user.id);
   const [
     projectCount,
     quoteRequestCount,
@@ -38,28 +45,28 @@ export default async function ClientPortalPage() {
     deliverables,
     invoices,
   ] = await Promise.all([
-    prisma.project.count({ where: { clientId: user.id } }),
-    prisma.quoteRequest.count({ where: { clientId: user.id } }),
-    prisma.deliverable.count({ where: { project: { clientId: user.id } } }),
-    prisma.invoice.count({ where: { clientId: user.id } }),
+    prisma.project.count({ where: { organization: organizationFilter } }),
+    prisma.quoteRequest.count({ where: { organization: organizationFilter } }),
+    prisma.deliverable.count({ where: { project: { organization: organizationFilter } } }),
+    prisma.invoice.count({ where: { organization: organizationFilter } }),
     prisma.project.findMany({
-      where: { clientId: user.id },
+      where: { organization: organizationFilter },
       orderBy: { updatedAt: "desc" },
       take: 10,
     }),
     prisma.quoteRequest.findMany({
-      where: { clientId: user.id },
+      where: { organization: organizationFilter },
       orderBy: { createdAt: "desc" },
       take: 10,
     }),
     prisma.deliverable.findMany({
-      where: { project: { clientId: user.id } },
+      where: { project: { organization: organizationFilter } },
       orderBy: { submittedAt: "desc" },
       take: 10,
       include: { project: { select: { title: true } } },
     }),
     prisma.invoice.findMany({
-      where: { clientId: user.id },
+      where: { organization: organizationFilter },
       orderBy: { createdAt: "desc" },
       take: 10,
     }),
@@ -97,7 +104,11 @@ export default async function ClientPortalPage() {
 
       <section className="portal-panel">
         <div className="portal-panel-heading"><div><p className="eyebrow">Quotation requests</p><h2>Request a quote</h2></div></div>
-        <ClientQuoteRequestForm />
+        {memberships.length > 0 ? (
+          <ClientQuoteRequestForm organizations={memberships.map(({ organization }) => organization)} />
+        ) : (
+          <p className="portal-empty">An administrator must assign your account to an organization before you can request a quotation.</p>
+        )}
         {quoteRequests.length > 0 && (
           <div className="portal-record-list portal-spaced-list">
             {quoteRequests.map((quote) => (

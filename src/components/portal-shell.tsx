@@ -18,6 +18,7 @@ const roleLinks: Record<PortalRole, Array<{ href: string; label: string }>> = {
   ],
   admin: [
     { href: "/portal/admin", label: "Overview" },
+    { href: "/portal/admin/audit", label: "Audit log" },
     { href: "/portal/profile", label: "Profile" },
   ],
 };

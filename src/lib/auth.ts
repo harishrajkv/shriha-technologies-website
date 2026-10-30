@@ -135,6 +135,47 @@ function createAuth() {
               approvalStatus: user.role === "freelancer" ? "pending" : "approved",
             },
           }),
+          after: async (user: User & Record<string, unknown>, context) => {
+            if (user.role !== "client") {
+              return;
+            }
+
+            const requestedName =
+              typeof user.organizationName === "string" ? user.organizationName.trim() : "";
+            const name = requestedName || user.name.trim() || user.email;
+
+            try {
+              await prisma.$transaction(async (transaction) => {
+                const organization = await transaction.organization.create({
+                  data: {
+                    name,
+                    memberships: {
+                      create: { userId: user.id, role: "owner" },
+                    },
+                  },
+                  select: { id: true },
+                });
+
+                await transaction.auditLog.create({
+                  data: {
+                    actorId: user.id,
+                    action: "organization.created",
+                    entityType: "organization",
+                    entityId: organization.id,
+                  },
+                });
+              });
+            } catch (error) {
+              const message = "Client organization provisioning failed after account creation.";
+              const errorName = error instanceof Error ? error.name : "UnknownError";
+              if (context) {
+                context.context.logger.error(message, { errorName });
+              } else {
+                console.error(message, { errorName });
+              }
+              throw error;
+            }
+          },
         },
         update: {
           before: async (user: Partial<User> & Record<string, unknown>) => {

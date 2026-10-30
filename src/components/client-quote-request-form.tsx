@@ -2,7 +2,11 @@
 
 import { FormEvent, useState } from "react";
 
-export default function ClientQuoteRequestForm() {
+type ClientQuoteRequestFormProps = {
+  organizations: { id: string; name: string }[];
+};
+
+export default function ClientQuoteRequestForm({ organizations }: ClientQuoteRequestFormProps) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -20,6 +24,7 @@ export default function ClientQuoteRequestForm() {
         body: JSON.stringify({
           title: data.get("title"),
           description: data.get("description"),
+          organizationId: data.get("organizationId"),
         }),
       });
       const result = (await response.json()) as { message?: string };
@@ -41,6 +46,18 @@ export default function ClientQuoteRequestForm() {
 
   return (
     <form className="portal-request-form" onSubmit={submitRequest}>
+      {organizations.length === 1 ? (
+        <input name="organizationId" type="hidden" value={organizations[0].id} />
+      ) : (
+        <label>
+          Organization
+          <select name="organizationId" required>
+            {organizations.map((organization) => (
+              <option key={organization.id} value={organization.id}>{organization.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         What would you like a quote for?
         <input maxLength={160} minLength={3} name="title" required />

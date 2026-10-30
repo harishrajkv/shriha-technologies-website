@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPortalSession } from "@/lib/portal-access";
 import { getPortalSetupIssue } from "@/lib/portal-config";
+import { organizationMembershipFilter } from "@/lib/organization-policy";
 import { getDeliverableDecisionStatus } from "@/lib/portal-policy";
 import { checkPortalRateLimit, portalRateLimitResponse } from "@/lib/portal-rate-limit";
 import { prisma } from "@/lib/prisma";
@@ -58,7 +59,7 @@ export async function PATCH(request: Request, { params }: DeliverableRouteProps)
       where: {
         id: deliverableId,
         status: "submitted",
-        project: { clientId: session.user.id },
+        project: { organization: organizationMembershipFilter(session.user.id) },
       },
       select: { id: true, status: true },
     });

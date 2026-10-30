@@ -8,32 +8,59 @@ datasource db {
 }
 
 model User {
-  id                 String              @id
-  name               String
-  email              String              @unique
-  emailVerified      Boolean             @default(false)
-  image              String?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  role               String              @default("client")
-  approvalStatus     String              @default("approved")
-  organizationName   String?
-  phoneNumber        String?
-  twoFactorEnabled   Boolean             @default(false)
-  accounts           Account[]
-  sessions           Session[]
-  twoFactor          TwoFactor?
-  clientProjects     Project[]           @relation("ClientProjects")
-  freelancerProjects ProjectAssignment[]
-  quoteRequests      QuoteRequest[]
-  submittedWork      Deliverable[]       @relation("SubmittedDeliverables")
-  approvedWork       Deliverable[]       @relation("ApprovedDeliverables")
-  invoices           Invoice[]
-  freelancerPayments FreelancerPayment[]
-  auditEvents        AuditLog[]          @relation("AuditActor")
+  id                      String               @id
+  name                    String
+  email                   String               @unique
+  emailVerified           Boolean              @default(false)
+  image                   String?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+  role                    String               @default("client")
+  approvalStatus          String               @default("approved")
+  organizationName        String?
+  phoneNumber             String?
+  twoFactorEnabled        Boolean              @default(false)
+  accounts                Account[]
+  sessions                Session[]
+  twoFactor               TwoFactor?
+  clientProjects          Project[]            @relation("ClientProjects")
+  freelancerProjects      ProjectAssignment[]
+  quoteRequests           QuoteRequest[]
+  submittedWork           Deliverable[]        @relation("SubmittedDeliverables")
+  approvedWork            Deliverable[]        @relation("ApprovedDeliverables")
+  invoices                Invoice[]
+  freelancerPayments      FreelancerPayment[]
+  auditEvents             AuditLog[]           @relation("AuditActor")
+  organizationMemberships OrganizationMember[]
 
   @@index([role, approvalStatus])
   @@index([createdAt])
+}
+
+model Organization {
+  id            String               @id @default(cuid())
+  name          String
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  memberships   OrganizationMember[]
+  projects      Project[]
+  quoteRequests QuoteRequest[]
+  invoices      Invoice[]
+
+  @@index([name])
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String       @default("member")
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId, createdAt])
 }
 
 model TwoFactor {
@@ -101,34 +128,40 @@ model RateLimit {
 }
 
 model QuoteRequest {
-  id          String   @id @default(cuid())
-  clientId    String
-  title       String
-  description String   @db.Text
-  status      String   @default("submitted")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  client      User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  id             String       @id @default(cuid())
+  clientId       String
+  organizationId String
+  title          String
+  description    String       @db.Text
+  status         String       @default("submitted")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  client         User         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@index([clientId, createdAt])
+  @@index([organizationId, createdAt])
   @@index([status, createdAt])
 }
 
 model Project {
   id                 String              @id @default(cuid())
   clientId           String
+  organizationId     String
   title              String
   description        String?             @db.Text
   status             String              @default("planning")
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   client             User                @relation("ClientProjects", fields: [clientId], references: [id], onDelete: Restrict)
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   assignments        ProjectAssignment[]
   deliverables       Deliverable[]
   invoices           Invoice[]
   freelancerPayments FreelancerPayment[]
 
   @@index([clientId, status])
+  @@index([organizationId, status])
   @@index([status, updatedAt])
 }
 
@@ -164,21 +197,24 @@ model Deliverable {
 }
 
 model Invoice {
-  id            String    @id @default(cuid())
-  projectId     String
-  clientId      String
-  invoiceNumber String    @unique
-  amount        Decimal   @db.Decimal(12, 2)
-  currency      String    @default("GBP")
-  status        String    @default("draft")
-  dueAt         DateTime?
-  issuedAt      DateTime?
-  paidAt        DateTime?
-  createdAt     DateTime  @default(now())
-  project       Project   @relation(fields: [projectId], references: [id], onDelete: Restrict)
-  client        User      @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  id             String       @id @default(cuid())
+  projectId      String
+  clientId       String
+  organizationId String
+  invoiceNumber  String       @unique
+  amount         Decimal      @db.Decimal(12, 2)
+  currency       String       @default("GBP")
+  status         String       @default("draft")
+  dueAt          DateTime?
+  issuedAt       DateTime?
+  paidAt         DateTime?
+  createdAt      DateTime     @default(now())
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  client         User         @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@index([clientId, status])
+  @@index([organizationId, status])
 }
 
 model FreelancerPayment {

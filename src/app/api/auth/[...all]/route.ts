@@ -15,6 +15,36 @@ function setupResponse() {
     : null;
 }
 
+async function removeUnverifiedSignup(userId: string) {
+  await prisma.$transaction(async (transaction) => {
+    const memberships = await transaction.organizationMember.findMany({
+      where: { userId },
+      select: { organizationId: true },
+    });
+    const deleted = await transaction.user.deleteMany({
+      where: {
+        id: userId,
+        emailVerified: false,
+        role: { in: ["client", "freelancer"] },
+      },
+    });
+
+    if (deleted.count !== 1 || memberships.length === 0) {
+      return;
+    }
+
+    await transaction.organization.deleteMany({
+      where: {
+        id: { in: memberships.map(({ organizationId }) => organizationId) },
+        memberships: { none: {} },
+        projects: { none: {} },
+        quoteRequests: { none: {} },
+        invoices: { none: {} },
+      },
+    });
+  });
+}
+
 export async function GET(request: Request) {
   const response = setupResponse();
   if (response) {
@@ -71,13 +101,7 @@ export async function POST(request: Request) {
           "emailVerified" in responsePayload.user &&
           responsePayload.user.emailVerified === false
         ) {
-          await prisma.user.deleteMany({
-            where: {
-              id: responsePayload.user.id,
-              emailVerified: false,
-              role: { in: ["client", "freelancer"] },
-            },
-          });
+          await removeUnverifiedSignup(responsePayload.user.id);
         }
       }
 

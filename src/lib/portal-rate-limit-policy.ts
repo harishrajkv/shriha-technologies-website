@@ -4,6 +4,7 @@ export const portalRateLimitPolicies = {
   "admin-project-assignment": { limit: 20, windowMs: 60_000 },
   "admin-quote-status": { limit: 30, windowMs: 60_000 },
   "admin-freelancer-approval": { limit: 20, windowMs: 60_000 },
+  "admin-organization-membership": { limit: 30, windowMs: 60_000 },
   "client-deliverable-review": { limit: 20, windowMs: 60_000 },
   "freelancer-deliverable-submit": { limit: 10, windowMs: 60_000 },
   "profile-update": { limit: 10, windowMs: 60_000 },

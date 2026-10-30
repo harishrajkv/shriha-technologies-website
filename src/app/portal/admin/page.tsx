@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import FreelancerApprovalActions from "@/components/freelancer-approval-actions";
+import OrganizationMembershipManager from "@/components/organization-membership-manager";
 import ProjectAssignmentForm from "@/components/project-assignment-form";
 import QuoteRequestAdminActions from "@/components/quote-request-admin-actions";
 import PortalSetupNotice from "@/components/portal-setup-notice";
@@ -39,6 +41,8 @@ export default async function AdminPortalPage() {
     recentQuoteRequests,
     recentUsers,
     recentAudit,
+    organizations,
+    eligibleClients,
   ] = await Promise.all([
     prisma.user.count({ where: { role: "client" } }),
     prisma.user.count({ where: { role: "freelancer" } }),
@@ -81,6 +85,28 @@ export default async function AdminPortalPage() {
       select: { id: true, action: true, entityType: true, entityId: true, createdAt: true, actor: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
       take: 12,
+    }),
+    prisma.organization.findMany({
+      select: {
+        id: true,
+        name: true,
+        memberships: {
+          select: {
+            id: true,
+            role: true,
+            user: { select: { id: true, name: true, email: true } },
+          },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+      orderBy: { name: "asc" },
+      take: 50,
+    }),
+    prisma.user.findMany({
+      where: { role: "client", emailVerified: true },
+      select: { id: true, name: true, email: true },
+      orderBy: { name: "asc" },
+      take: 100,
     }),
   ]);
 
@@ -185,6 +211,20 @@ export default async function AdminPortalPage() {
 
       <section className="portal-panel">
         <div className="portal-panel-heading">
+          <div>
+            <p className="eyebrow">Organization access</p>
+            <h2>Client organizations and memberships</h2>
+          </div>
+        </div>
+        <p className="portal-field-hint">
+          Members can access shared company projects, quotation requests, deliverables, and invoices.
+          Only administrators can change membership; no invitation emails are sent.
+        </p>
+        <OrganizationMembershipManager clients={eligibleClients} organizations={organizations} />
+      </section>
+
+      <section className="portal-panel">
+        <div className="portal-panel-heading">
           <div><p className="eyebrow">Freelancer onboarding</p><h2>Verified accounts awaiting review</h2></div>
         </div>
         {pendingFreelancers.length === 0 ? (
@@ -217,7 +257,10 @@ export default async function AdminPortalPage() {
           </div>
         </section>
         <section className="portal-panel">
-          <div className="portal-panel-heading"><div><p className="eyebrow">Audit log</p><h2>Recent activity</h2></div></div>
+          <div className="portal-panel-heading">
+            <div><p className="eyebrow">Audit log</p><h2>Recent activity</h2></div>
+            <Link className="portal-inline-action" href="/portal/admin/audit">View full history</Link>
+          </div>
           {recentAudit.length === 0 ? (
             <p className="portal-empty">Recorded administrator and portal actions will appear here.</p>
           ) : (
