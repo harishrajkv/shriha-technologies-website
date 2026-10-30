@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 
 const links = [
   { href: "/about", label: "About" },
@@ -17,13 +17,21 @@ const links = [
 export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
 
   function closeMenu() {
     setMenuOpen(false);
   }
 
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape" && menuOpen) {
+      closeMenu();
+      menuToggleRef.current?.focus();
+    }
+  }
+
   return (
-    <header className="site-header">
+    <header className="site-header" onKeyDown={handleKeyDown}>
       <div className="header-inner">
         <Link className="brand" href="/" aria-label="Shriha Technologies home" onClick={closeMenu}>
           <span>SHRIHA<span className="brand-dot">.</span></span>
@@ -47,6 +55,7 @@ export default function SiteHeader() {
           aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
           className="menu-toggle"
           onClick={() => setMenuOpen((open) => !open)}
+          ref={menuToggleRef}
           type="button"
         >
           <span />
