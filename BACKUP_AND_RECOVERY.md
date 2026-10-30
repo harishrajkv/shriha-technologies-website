@@ -2,7 +2,7 @@
 
 ## Current state
 
-The local `main` branch contains the initial snapshot (`b2d4a1e`) and verified follow-up checkpoints (`0b59cf4`, `b5ce8ce`). The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) was created after owner approval, and `origin` points to it. GitHub CLI is installed and authenticated. No commit has been pushed yet, so GitHub is not yet a verified source backup.
+The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private. Local `main` and remote `origin/main` both point to commit `cb0cf9f870c6ea1c93106a559163d5f9ab3c93f6`; the push succeeded and the local worktree is clean. This is a source-code backup, not a database backup. Future commits and pushes still require the appropriate owner approvals.
 
 ## Creating a verified backup
 

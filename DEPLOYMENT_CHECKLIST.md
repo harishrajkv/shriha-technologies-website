@@ -30,7 +30,7 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 
 ## Data, migrations, backup, and recovery
 
-- [ ] Follow [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md) for private source backup and restore; verify repository privacy and the pushed commit before relying on GitHub as a backup.
+- [x] Follow [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md) for private source backup and restore; verify repository privacy and the pushed commit before relying on GitHub as a backup.
 - [ ] Obtain explicit approval before any production database read/write, migration, bootstrap, data import, or destructive operation.
 - [ ] Review every migration's SQL and data-preservation properties; verify `DATABASE_URL` and `DIRECT_URL` target the intended environment without printing connection strings.
 - [ ] Take a provider-supported backup/restore point before an approved production migration.
