@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/page-hero";
+import { createPublicMetadata } from "@/lib/public-metadata";
 
-export const metadata: Metadata = {
-  title: "Services",
-  description:
-    "Explore IT consulting, software development, cloud solutions, cybersecurity, data and analytics, and managed IT projects.",
-};
+export const metadata = createPublicMetadata(
+  "Services",
+  "Explore IT consulting, software development, cloud solutions, cybersecurity, data and analytics, and managed IT projects.",
+);
 
 const services = [
   ["01", "IT consulting", "Technology strategy and expert advisory services to help assess requirements, plan priorities and make informed decisions."],

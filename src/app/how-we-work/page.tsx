@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/page-hero";
+import { createPublicMetadata } from "@/lib/public-metadata";
 
-export const metadata: Metadata = {
-  title: "How We Work",
-  description:
-    "Learn about the practical, requirements-led approach Shriha Technologies takes to technology planning and project delivery.",
-};
+export const metadata = createPublicMetadata(
+  "How We Work",
+  "Learn about the practical, requirements-led approach Shriha Technologies takes to technology planning and project delivery.",
+);
 
 const stages = [
   {

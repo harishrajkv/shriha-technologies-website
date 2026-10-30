@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import PointerEffects from "@/components/pointer-effects";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
+import { createPublicMetadata } from "@/lib/public-metadata";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,13 +16,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const defaultTitle = "Shriha Technologies | Engineering Digital Possibilities";
+const defaultDescription =
+  "IT consulting, digital transformation and managed technology solutions from Shriha Technologies Ltd.";
+
 export const metadata: Metadata = {
+  ...createPublicMetadata(defaultTitle, defaultDescription),
   title: {
-    default: "Shriha Technologies | Engineering Digital Possibilities",
+    default: defaultTitle,
     template: "%s | Shriha Technologies",
   },
-  description:
-    "IT consulting, digital transformation and managed technology solutions from Shriha Technologies Ltd.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

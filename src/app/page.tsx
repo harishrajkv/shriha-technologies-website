@@ -1,4 +1,10 @@
 import Link from "next/link";
+import { createPublicMetadata } from "@/lib/public-metadata";
+
+export const metadata = createPublicMetadata(
+  "Shriha Technologies | Engineering Digital Possibilities",
+  "IT consulting, digital transformation and managed technology solutions from Shriha Technologies Ltd.",
+);
 
 const services = [
   {

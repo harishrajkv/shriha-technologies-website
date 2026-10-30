@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/page-hero";
+import { createPublicMetadata } from "@/lib/public-metadata";
 
-export const metadata: Metadata = {
-  title: "Freelancer Opportunities",
-  description:
-    "Register as a freelancer or subcontractor with Shriha Technologies. Registration is reviewed and does not guarantee an assignment.",
-};
+export const metadata = createPublicMetadata(
+  "Freelancer Opportunities",
+  "Register as a freelancer or subcontractor with Shriha Technologies. Registration is reviewed and does not guarantee an assignment.",
+);
 
 export default function CareersPage() {
   return (

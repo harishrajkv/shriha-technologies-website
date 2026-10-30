@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import PageHero from "@/components/page-hero";
 import QuoteRequestForm from "@/components/quote-request-form";
+import { createPublicMetadata } from "@/lib/public-metadata";
 
-export const metadata: Metadata = {
-  title: "Request a Quote",
-  description:
-    "Tell Shriha Technologies about your project and prepare an enquiry by email.",
-};
+export const metadata = createPublicMetadata(
+  "Request a Quote",
+  "Tell Shriha Technologies about your project and prepare an enquiry by email.",
+);
 
 export default function RequestAQuotePage() {
   return (

@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/page-hero";
+import { createPublicMetadata } from "@/lib/public-metadata";
 
-export const metadata: Metadata = {
-  title: "News and Insights",
-  description:
-    "Practical considerations for technology planning, cloud decisions, and data reporting.",
-};
+export const metadata = createPublicMetadata(
+  "News and Insights",
+  "Practical considerations for technology planning, cloud decisions, and data reporting.",
+);
 
 const insights = [
   {

@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/page-hero";
+import { createPublicMetadata } from "@/lib/public-metadata";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "Contact Shriha Technologies Ltd to discuss a technology project or service enquiry.",
-};
+export const metadata = createPublicMetadata(
+  "Contact",
+  "Contact Shriha Technologies Ltd to discuss a technology project or service enquiry.",
+);
 
 export default function ContactPage() {
   return (
