@@ -2,7 +2,7 @@
 
 ## Current state
 
-The local `main` branch contains the initial project snapshot. The current website follow-up changes are awaiting a separate checkpoint commit. A private GitHub backup has not yet been created or pushed. Do not treat GitHub as a backup until the remote is verified private and the intended commit is present there.
+The local `main` branch contains the initial snapshot (`b2d4a1e`) and the verified website/recovery checkpoint (`0b59cf4`); the worktree was clean after that commit. GitHub CLI is installed and authenticated. A private GitHub repository and remote have not yet been created, and nothing has been pushed. Do not treat GitHub as a backup until the remote is verified private and the intended commit is present there.
 
 ## Creating a verified backup
 
