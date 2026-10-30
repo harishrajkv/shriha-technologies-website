@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getPortalSession } from "@/lib/portal-access";
+import { getAuthenticatedPortalSession } from "@/lib/portal-access";
 import { getPortalSetupIssue } from "@/lib/portal-config";
-import { canTransitionQuoteRequest } from "@/lib/portal-policy";
+import { canTransitionQuoteRequest, mayAccessAdminPortal } from "@/lib/portal-policy";
 import { checkPortalRateLimit, portalRateLimitResponse } from "@/lib/portal-rate-limit";
 import { prisma } from "@/lib/prisma";
 import { readJsonBody } from "@/lib/request-json";
@@ -26,12 +26,18 @@ export async function PATCH(request: Request, { params }: QuoteRequestRouteProps
     return NextResponse.json({ message: "Request origin was not accepted." }, { status: 403 });
   }
 
-  const session = await getPortalSession();
+  const session = await getAuthenticatedPortalSession();
   if (!session) {
     return NextResponse.json({ message: "Sign in to continue." }, { status: 401 });
   }
   if (session.user.role !== "admin") {
     return NextResponse.json({ message: "Administrator access is required." }, { status: 403 });
+  }
+  if (!mayAccessAdminPortal(session.user.role, session.user.twoFactorEnabled)) {
+    return NextResponse.json(
+      { message: "Administrator two-factor authentication is required." },
+      { status: 403 },
+    );
   }
 
   const retryAfter = await checkPortalRateLimit(session.user.id, "admin-quote-status");

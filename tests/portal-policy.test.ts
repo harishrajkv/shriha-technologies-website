@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canBootstrapAdmin, mayAccessPortal } from "../src/lib/portal-policy";
+import {
+  canBootstrapAdmin,
+  mayAccessAdminPortal,
+  mayAccessPortal,
+} from "../src/lib/portal-policy";
 import { registrationSchema } from "../src/lib/portal-validation";
 
 test("admin bootstrap respects the allowlist and hard two-account cap", () => {
@@ -29,6 +33,12 @@ test("freelancer access requires both the freelancer role and approval", () => {
 test("admin access cannot be granted by registration role checks", () => {
   assert.equal(mayAccessPortal("admin", "approved", true, "admin"), true);
   assert.equal(mayAccessPortal("admin", "approved", false, "admin"), false);
+  assert.equal(mayAccessAdminPortal("admin", false), false);
+  assert.equal(mayAccessAdminPortal("admin", undefined), false);
+  assert.equal(mayAccessAdminPortal("admin", null), false);
+  assert.equal(mayAccessAdminPortal("admin", true), true);
+  assert.equal(mayAccessAdminPortal("client", true), false);
+  assert.equal(mayAccessAdminPortal("freelancer", true), false);
   assert.equal(registrationSchema.safeParse({
     name: "Portal User",
     email: "user@example.com",

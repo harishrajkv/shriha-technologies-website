@@ -15,7 +15,8 @@ This plan expands the existing implementation roadmap into verifiable product ph
 
 - Complete safe client and freelancer registration, login/logout, email verification, password recovery, and session lifecycle checks.
 - Enforce verified-email, role, and freelancer-approval requirements on the server for every protected route and API.
-- Verify administrator access and bootstrap safeguards; implement and require administrator MFA before production.
+- Verify administrator access and bootstrap safeguards; require administrator MFA before production.
+- Administrator TOTP enrollment, password reauthentication, recovery codes, sign-in challenge routing, and server-side admin page/API enforcement are implemented. After explicit owner approval, the additive migration was applied only to the original development branch; authenticated enrollment/challenge/recovery testing is still required.
 - Administrator bootstrap count, account creation, and promotion are now serialized across concurrent runs by a PostgreSQL transaction-scoped advisory lock; no schema change is required.
 - Define organization membership and tenant boundaries before storing or exposing organization-scoped records.
 - Add rate-limit, authorization, audit, and account-lifecycle tests.
@@ -23,10 +24,10 @@ This plan expands the existing implementation roadmap into verifiable product ph
 - The administrator dashboard's open-quotation total now includes `responded` requests, which remain open until an administrator closes them; the shared workflow status list is covered by regression tests.
 - Client and freelancer dashboard stat cards now use separate account-scoped aggregate counts instead of the capped recent-record lists.
 - Dynamic `robots.txt` and `sitemap.xml` routes use the configured canonical `BETTER_AUTH_URL`, require HTTPS in production, and expose only indexable public pages; portal/API routes are excluded from crawling and legal drafts remain outside the sitemap.
-- Repository recovery: installed Git for Windows and initialized a local `main` repository. Scans found no high-confidence credential patterns in the tracked snapshot or Git history; `.gitignore` excludes environment files, private keys/certificates, credentials files, secrets directories and build artifacts. The local `.env` is ignored and untracked. The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private; its latest verified backup is `132d0248f941e0b4910808be9d3e8f3cdaf01024`. The current response-header hardening is uncommitted. See [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md) for recovery steps. This is a source backup only; future commits and pushes still require explicit approval.
+- Repository recovery: Git for Windows and the local `main` repository are available. Scans found no high-confidence credential patterns in the tracked snapshot or Git history; `.gitignore` excludes environment files, private keys/certificates, credentials files, secrets directories and build artifacts. The local `.env` is ignored and untracked. The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private; its latest verified backup is `979d54c2effadfed14cb4255bcd6cce6d08916b3`. The current MFA implementation and related documentation are local and uncommitted. See [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md) for recovery steps. This is a source backup only; future commits and pushes still require explicit approval.
 - The new privacy, cookie and terms routes are accessible draft outlines marked `noindex, nofollow`; no legal content is approved yet. Latest browser checks at 390px showed the draft notices and no horizontal overflow.
 - Current hold: the development client test account remains unverified on the last read-only check. Its existing verification link must be retried on the same machine while the localhost app is running; do not resend without approval.
-- The 20-test suite covers registration validation, session/role policies, email-delivery tracking, request-origin checks, assignment eligibility, quote-status transitions, deliverable review, bootstrap caps, and rate-limit policy/window behavior. An isolated Next.js 16.4.3 webpack production build passes. No new account, email, migration, or database write was performed in the resumed session.
+- The 26-test suite passes. Lint, TypeScript, Prisma validation/generation, and an isolated Next.js 16.4.3 Webpack production build pass; the build includes 35 application routes and excludes local environment files. The approved additive MFA migration was applied to development and verified; no email, account bootstrap, production/backup database change, deployment, commit, or push occurred.
 
 ## Phase 2 — Public website
 
@@ -60,7 +61,7 @@ This plan expands the existing implementation roadmap into verifiable product ph
 - Add authorized client/organization, freelancer, quote, project, assignment, milestone, deliverable, invoice, support, permission, and audit workflows.
 - Protect privileged operations with MFA, least privilege, validation, audit history, and safe pagination.
 - Test each operation using role- and ownership-specific cases.
-- Existing admin foundations now include freelancer review, project assignment, quote-request status progression, recent users and audit history. Quote status progression is administrative tracking only; no quote pricing, generated quotation or client communication is persisted. MFA, full client/organization management, permissions and remaining operations are outstanding.
+- Existing admin foundations now include freelancer review, project assignment, quote-request status progression, recent users and audit history. Quote status progression is administrative tracking only; no quote pricing, generated quotation or client communication is persisted. MFA code and its approved development migration are in place; authenticated-flow validation, full client/organization management, permissions and remaining operations are outstanding.
 
 ## Phase 6 — Business lifecycle
 
@@ -89,14 +90,14 @@ This plan expands the existing implementation roadmap into verifiable product ph
 - Add server-side validation/authorization, rate limiting, secure headers, CSRF protections appropriate to Better Auth, secure file handling, audit logging, error monitoring, retention controls, deletion/export workflows, and privacy/cookie consent.
 - Record UK GDPR/legal questions for professional review rather than presenting legal advice.
 - Complete a security review and resolve material findings before production.
-- Mutating portal APIs now share strict same-origin checks, and new workflow operations perform role, ownership/assignment and state-transition checks server-side. Database-backed account-scoped rate limits cover all seven custom portal mutation APIs. Baseline response headers set `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`; CSP/HSTS remain gated on host/domain review. Trusted proxy limits for anonymous traffic, organization isolation, administrator MFA, file controls, monitoring, retention and a security review remain outstanding.
+- Mutating portal APIs now share strict same-origin checks, and new workflow operations perform role, ownership/assignment and state-transition checks server-side. Database-backed account-scoped rate limits cover all seven custom portal mutation APIs. Baseline response headers set `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`; CSP/HSTS remain gated on host/domain review. Trusted proxy limits for anonymous traffic, organization isolation, authenticated MFA flow validation, file controls, monitoring, retention and a security review remain outstanding.
 
 ## Phase 10 — Automated quality assurance
 
 - Expand unit, integration, and browser tests across auth, tenant isolation, workflows, files, Graph, and Odoo.
 - Run lint, TypeScript, Prisma validation/generation, migration status, focused tests, and production build checks.
 - Keep external integrations mocked unless a live test is explicitly approved.
-- Latest recorded checks: ESLint, TypeScript, Prisma schema validation, 20 unit tests, a 25-case `.gitignore` check, and an isolated Next.js 16.4.3 webpack production build (32 routes) passed. Do not run a concurrent build over the existing development server's shared `.next` output.
+- Latest checks: ESLint, TypeScript, Prisma schema validation/generation, 26 unit tests, and an isolated Next.js 16.4.3 Webpack production build (35 routes) passed. The isolated build excluded `.env` and did not touch the shared development `.next` output.
 
 ## Phase 11 — Production readiness
 
@@ -107,11 +108,11 @@ This plan expands the existing implementation roadmap into verifiable product ph
 
 ## Delivery order and immediate next actions
 
-1. Await the user's retry of the existing development verification link, then verify only the account's email-verification flag with a read-only development query. Do not resend.
+1. Complete authenticated administrator TOTP enrollment, sign-in challenge, recovery-code, lockout, and admin page/API denial tests. Do not bootstrap an admin or send email without separate approval; production and backup databases remain out of scope.
 2. Ask the Microsoft 365 administrator to inspect Exchange **Message trace**, the full 550 5.7.708 NDR, Defender outbound-spam alerts/restricted entities, and outbound policy. Do not change tenant settings or send another test message without approval. Graph HTTP 202 is acceptance, not delivery.
 3. Continue schema-compatible work and add mocked/integration tests where they can be run without external services or database writes.
-4. Before tenant membership, MFA, support/messages, timesheets or file storage, prepare additive schema/storage changes and obtain approval before any migration or provider activation.
+4. Before tenant membership, support/messages, timesheets or file storage, prepare additive schema/storage changes and obtain approval before any migration or provider activation.
 5. Confirm Odoo version, approved test endpoint, record ownership/mappings, and credentials before coding or calling the live service. Obtain company-reviewed privacy/legal copy before publishing legal policy pages as approved.
-6. Add trusted proxy-level rate limits for anonymous traffic and runtime integration tests for database-backed portal throttling. The production build has passed in an isolated workspace; continue avoiding concurrent builds against the development server's shared `.next`.
+6. Add trusted proxy-level rate limits for anonymous traffic and runtime integration tests for database-backed portal throttling. Continue avoiding concurrent builds against the development server's shared `.next`.
 
 Phases are deliverable milestones, not claims that the platform is production-ready. Work stops at approval gates and resumes with the smallest safe, testable batch.

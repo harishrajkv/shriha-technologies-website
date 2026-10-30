@@ -4,6 +4,13 @@ export function canBootstrapAdmin(existingAdminCount: number, allowlistedEmailCo
   return existingAdminCount < Math.min(allowlistedEmailCount, 2);
 }
 
+export function mayAccessAdminPortal(
+  userRole: string,
+  twoFactorEnabled: boolean | null | undefined,
+) {
+  return userRole === "admin" && twoFactorEnabled === true;
+}
+
 export function mayAccessPortal(
   userRole: string,
   approvalStatus: string,

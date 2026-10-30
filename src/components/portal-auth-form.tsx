@@ -14,6 +14,11 @@ type PortalAuthFormProps = {
   disabledReason?: string;
 };
 
+function isTwoFactorRedirect(data: unknown): boolean {
+  return typeof data === "object" && data !== null &&
+    "twoFactorRedirect" in data && data.twoFactorRedirect === true;
+}
+
 const titles: Record<AuthMode, string> = {
   login: "Welcome back.",
   register: "Create your account.",
@@ -69,6 +74,13 @@ export default function PortalAuthForm({
         });
         if (result.error) {
           setMessage("Sign-in was unsuccessful. Check your details and email verification.");
+          return;
+        }
+        if (isTwoFactorRedirect(result.data)) {
+          return;
+        }
+        if (result.data?.user.role === "admin" && !result.data.user.twoFactorEnabled) {
+          router.replace("/portal/two-factor");
           return;
         }
         router.push("/portal");

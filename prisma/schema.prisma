@@ -19,8 +19,10 @@ model User {
   approvalStatus     String              @default("approved")
   organizationName   String?
   phoneNumber        String?
+  twoFactorEnabled   Boolean             @default(false)
   accounts           Account[]
   sessions           Session[]
+  twoFactor          TwoFactor?
   clientProjects     Project[]           @relation("ClientProjects")
   freelancerProjects ProjectAssignment[]
   quoteRequests      QuoteRequest[]
@@ -32,6 +34,19 @@ model User {
 
   @@index([role, approvalStatus])
   @@index([createdAt])
+}
+
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String    @db.Text
+  userId                  String    @unique
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
 }
 
 model Session {

@@ -1,6 +1,7 @@
 import "server-only";
 import { betterAuth, type User } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { twoFactor } from "better-auth/plugins";
 import { z } from "zod";
 import { trackAuthEmailDelivery } from "@/lib/auth-email-delivery";
 import { sendMicrosoftGraphMail } from "@/lib/microsoft-graph-mail";
@@ -131,6 +132,17 @@ function createAuth() {
         path: "/",
       },
     },
+    plugins: [
+      twoFactor({
+        issuer: "Shriha Technologies Ltd",
+        skipVerificationOnEnable: false,
+        accountLockout: {
+          enabled: true,
+          maxFailedAttempts: 5,
+          durationSeconds: 900,
+        },
+      }),
+    ],
   });
 }
 

@@ -33,6 +33,7 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 - [x] Follow [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md) for private source backup and restore; verify repository privacy and the pushed commit before relying on GitHub as a backup.
 - [ ] Obtain explicit approval before any production database read/write, migration, bootstrap, data import, or destructive operation.
 - [ ] Review every migration's SQL and data-preservation properties; verify `DATABASE_URL` and `DIRECT_URL` target the intended environment without printing connection strings.
+- [x] After explicit approval, applied `20261030140000_add_admin_two_factor` only to the verified original development branch; production and backup branches remain untouched.
 - [ ] Take a provider-supported backup/restore point before an approved production migration.
 - [ ] Test restore into an isolated recovery target and document recovery point/time objectives; do not test restoration by overwriting production.
 - [ ] Apply reviewed migrations through a controlled release process only after approval. The development migration history does not itself authorize production deployment.
@@ -42,7 +43,7 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 
 - [x] Configure baseline `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers; verified on an isolated production preview.
 - [ ] Review and configure Content Security Policy and HSTS after confirming the hosting provider, required asset sources, canonical domain, and whether every subdomain supports HTTPS.
-- [ ] Implement and enforce administrator MFA before production use.
+- [ ] Complete administrator MFA rollout before production use. TOTP enrollment, recovery-code handling, sign-in challenge, and server-side admin enforcement are implemented, and the migration is applied to development. Authenticated enrollment/challenge/recovery tests and production rollout remain pending.
 - [ ] Implement organization membership and test cross-organization authorization for every data and file path.
 - [ ] Configure trusted proxy/edge rate limits for anonymous traffic and verify abuse controls for authentication and public forms. Custom portal mutation APIs already have account-scoped database rate limits.
 - [ ] Select and approve private object storage before enabling uploads; define file limits, accepted types, malware scanning, retention, access logging, and deletion behavior.
@@ -57,14 +58,14 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 - [x] `npx.cmd tsc --noEmit` (latest local validation)
 - [x] `npm.cmd test` (26/26)
 - [x] `npx.cmd prisma validate` (schema validation only; no database connection)
-- [x] Isolated `npm.cmd run build -- --webpack` (Next.js 16.4.3; `.env` excluded and shared dev output untouched)
+- [x] Isolated `npm.cmd run build -- --webpack` (Next.js 16.4.3; 35 routes; `.env` excluded and shared dev output untouched)
 - [ ] Run approved staging end-to-end tests for registration, verification, login, reset, role access, assignments, client review, and tenant isolation.
 - [ ] Confirm no test credentials/users or mock integration results are being represented as production data.
 - [ ] Obtain business, security, privacy, and deployment approval; schedule the release and verify the rollback plan.
 
 ## Known blockers
 
-- Administrator MFA is not implemented.
+- Administrator MFA code and the approved development migration are in place; authenticated enrollment/challenge/recovery testing is still required before production.
 - Organization memberships and cross-organization isolation are not implemented.
 - Complete client, freelancer, and administrator workflows remain partial; the current deliverable flow stores text summaries only.
 - Secure object storage and file workflows are not configured.
