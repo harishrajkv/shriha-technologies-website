@@ -2,7 +2,7 @@
 
 ## Current state
 
-The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private. Its latest verified source backup is `e06daaa328f61c8d9c853e566081064929bf19c8` on `origin/main`. The current skip-navigation accessibility change is local and uncommitted, so it is not part of that backup yet. This is a source-code backup, not a database backup. Future commits and pushes still require the appropriate owner approvals.
+The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private. Its latest verified source backup is `167e5cae321f2e6f0bf7d849bd734afe58593a6a` on `origin/main`. The current skip-link focus-style refinement and documentation freshness updates are local and uncommitted, so they are not part of that backup yet. This is a source-code backup, not a database backup. Future commits and pushes still require the appropriate owner approvals.
 
 ## Creating a verified backup
 

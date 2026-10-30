@@ -106,6 +106,7 @@ textarea:focus-visible {
 
 .skip-link:focus {
   transform: translateY(0);
+  transition: none;
 }
 
 #main-content {
