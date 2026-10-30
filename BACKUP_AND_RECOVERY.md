@@ -2,7 +2,7 @@
 
 ## Current state
 
-The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private. Its latest verified source backup is `821dc8c091f7ee82ee4c526ed67b84ce80b34042` on `origin/main`. Subsequent SEO sitemap/robots work is currently local and uncommitted, so it is not part of that backup yet. This is a source-code backup, not a database backup. Future commits and pushes still require the appropriate owner approvals.
+The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private. Its latest verified source backup is `6cef237c58f2306a3e62f1561a6884eb14fbfa6b` on `origin/main`. Subsequent public-enquiry validation work is currently local and uncommitted, so it is not part of that backup yet. This is a source-code backup, not a database backup. Future commits and pushes still require the appropriate owner approvals.
 
 ## Creating a verified backup
 

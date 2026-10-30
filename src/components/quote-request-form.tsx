@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { publicQuoteEnquirySchema } from "@/lib/public-enquiry-validation";
 
 export default function QuoteRequestForm() {
   const [message, setMessage] = useState("");
@@ -8,11 +9,21 @@ export default function QuoteRequestForm() {
   function prepareEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const name = String(formData.get("name") ?? "");
-    const email = String(formData.get("email") ?? "");
-    const organisation = String(formData.get("organisation") ?? "");
-    const service = String(formData.get("service") ?? "");
-    const details = String(formData.get("details") ?? "");
+    setMessage("");
+    const parsed = publicQuoteEnquirySchema.safeParse({
+      name: String(formData.get("name") ?? "").trim(),
+      email: String(formData.get("email") ?? "").trim(),
+      organisation: String(formData.get("organisation") ?? "").trim(),
+      service: String(formData.get("service") ?? ""),
+      details: String(formData.get("details") ?? "").trim(),
+    });
+
+    if (!parsed.success) {
+      setMessage("Please check your name, email, organisation, service, and project details.");
+      return;
+    }
+
+    const { name, email, organisation, service, details } = parsed.data;
     const subject = `Project enquiry from ${name}`;
     const body = [
       `Name: ${name}`,
@@ -32,15 +43,15 @@ export default function QuoteRequestForm() {
     <form className="quote-form" onSubmit={prepareEmail}>
       <div className="form-field">
         <label htmlFor="quote-name">Your name *</label>
-        <input autoComplete="name" id="quote-name" name="name" placeholder="Name" required />
+        <input autoComplete="name" id="quote-name" maxLength={100} minLength={2} name="name" placeholder="Name" required />
       </div>
       <div className="form-field">
         <label htmlFor="quote-email">Work email *</label>
-        <input autoComplete="email" id="quote-email" name="email" placeholder="you@company.com" required type="email" />
+        <input autoComplete="email" id="quote-email" maxLength={254} name="email" placeholder="you@company.com" required type="email" />
       </div>
       <div className="form-field">
         <label htmlFor="quote-organisation">Organisation</label>
-        <input autoComplete="organization" id="quote-organisation" name="organisation" placeholder="Company or organisation" />
+        <input autoComplete="organization" id="quote-organisation" maxLength={160} name="organisation" placeholder="Company or organisation" />
       </div>
       <div className="form-field">
         <label htmlFor="quote-service">Service of interest</label>
@@ -57,7 +68,7 @@ export default function QuoteRequestForm() {
       </div>
       <div className="form-field form-field-wide">
         <label htmlFor="quote-details">Tell us about your project *</label>
-        <textarea id="quote-details" name="details" placeholder="What are you looking to achieve?" required />
+        <textarea id="quote-details" maxLength={5000} minLength={10} name="details" placeholder="What are you looking to achieve?" required />
       </div>
       <p className="form-note">
         Submitting opens your email app with these details. Your information is not stored on this website.
