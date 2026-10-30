@@ -22,8 +22,9 @@ The local `.env` has both database URLs and the required Better Auth and Microso
 | Administrator portal | Partial workflow implemented | Account/freelancer review, user counts and audit summaries remain. Admins can assign eligible freelancers and advance quote-request statuses through a server-enforced workflow. The open-request total includes submitted, in-review, and responded requests, consistent with the transition to closed. Status updates do not create priced quotations or send client communications. MFA, permission management and full operations remain absent. |
 | Odoo | Boundary only | Typed settings/interface exist; no Odoo client or synchronization. Version, approved test endpoint, record ownership and mappings are unknown. No Odoo API call was made. |
 | Tests | Automated checks pass | `npm.cmd test` (26/26), `npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npx.cmd prisma validate`, and an isolated `npm.cmd run build -- --webpack` pass. The build used Next.js 16.4.3, excluded `.env`, generated 34 app routes including dynamic `robots.txt` and `sitemap.xml`, and did not touch the shared dev output. Browser checks verified Open Graph/Twitter titles and descriptions on all ten indexable public pages; legal drafts retain `noindex, nofollow`. Sitemap/robots and public enquiry validation remain covered. |
+| Response headers | Baseline hardening configured | Next config applies `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin` to every route. The isolated production preview returned all three on `/about`. CSP and HSTS remain unconfigured pending hosting, asset-source, and domain/subdomain TLS review. |
 | Local development | Existing dev process retained | A Next dev process remains in the tool session. The Windows port check did not report a listener, while the local HTTP session request returned HTTP 200. No process was stopped or restarted. Avoid a concurrent build into shared `.next`. |
-| Git/recovery | Private source backup verified | `.gitignore` excludes environment files, private keys, credentials, dependencies, and build artifacts; `.env.example` is the only tracked environment file. Secret scans found no high-confidence exposed credential in the committed snapshot or history; the local `.env` is ignored and untracked. GitHub CLI and its credential helper are configured. Repository `harishrajkv/shriha-technologies-website` is verified private; `origin/main` contains verified backup `3770dd4d8b965486455efd3afd9017b190fe6420`. The public social-metadata implementation is local and uncommitted. This backs up source only, not database contents. |
+| Git/recovery | Private source backup verified | `.gitignore` excludes environment files, private keys, credentials, dependencies, and build artifacts; `.env.example` is the only tracked environment file. Secret scans found no high-confidence exposed credential in the committed snapshot or history; the local `.env` is ignored and untracked. GitHub CLI and its credential helper are configured. Repository `harishrajkv/shriha-technologies-website` is verified private; `origin/main` contains verified backup `132d0248f941e0b4910808be9d3e8f3cdaf01024`. The response-header changes are local and uncommitted. This backs up source only, not database contents. |
 
 ## Prioritised implementation plan
 
@@ -100,7 +101,7 @@ The local `.env` has both database URLs and the required Better Auth and Microso
 - No email, database, or external service was used.
 - The original skip-link implementation was committed and pushed as `167e5cae321f2e6f0bf7d849bd734afe58593a6a`; its focus-style refinement was committed and pushed as `3770dd4d8b965486455efd3afd9017b190fe6420`.
 - The isolated Next.js 16.4.3 Webpack production build passes (34 routes, `.env` excluded, shared `.next` untouched). Its preview confirmed the link is offscreen by default and visible on focus; the target receives focus on activation.
-- **Checkpoint:** the public social-metadata implementation and recovery/status/plan updates are uncommitted. The latest verified private backup is `3770dd4d8b965486455efd3afd9017b190fe6420`. Obtain explicit approval before a local commit and separate approval before pushing.
+- The public social-metadata implementation was committed and pushed as `132d0248f941e0b4910808be9d3e8f3cdaf01024`; the private remote matched the local commit.
 
 ## Public social metadata — 2026-10-30
 
@@ -108,7 +109,15 @@ The local `.env` has both database URLs and the required Better Auth and Microso
 - Added unit coverage for the metadata shape. The full suite passes (26/26), lint and TypeScript pass, and an isolated Next.js 16.4.3 Webpack production build passes (34 routes, `.env` excluded, shared `.next` untouched).
 - Browser preview confirmed page-specific social titles/descriptions on all ten public routes. The privacy draft remains `noindex, nofollow`.
 - No database, email, deployment, or external integration was used.
-- **Checkpoint:** the metadata implementation and recovery/status/plan updates are uncommitted. The latest verified private backup is `3770dd4d8b965486455efd3afd9017b190fe6420`. Obtain explicit approval before a local commit and separate approval before pushing.
+- **Checkpoint:** the response-header hardening and recovery/status/plan/deployment-checklist updates are uncommitted. The latest verified private backup is `132d0248f941e0b4910808be9d3e8f3cdaf01024`. Obtain explicit approval before a local commit and separate approval before pushing.
+
+## Baseline response headers — 2026-10-30
+
+- Added `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin` for all routes through the Next.js config.
+- Full tests pass (26/26), lint and TypeScript pass, and the isolated production build passes. A production-preview HTTP check confirmed all three headers on `/about`.
+- No CSP or HSTS was added: confirm the hosting provider, asset sources, canonical domain, and subdomain HTTPS policy before setting those deployment-wide controls.
+- No database, email, deployment, or external integration was used.
+- **Checkpoint:** header hardening and recovery/status/plan/deployment-checklist updates are uncommitted. The latest verified private backup is `132d0248f941e0b4910808be9d3e8f3cdaf01024`. Obtain explicit approval before a local commit and separate approval before pushing.
 
 ## Post-commit workflow follow-up
 

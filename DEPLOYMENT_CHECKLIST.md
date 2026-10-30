@@ -40,6 +40,8 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 
 ## Security, privacy, and operations
 
+- [x] Configure baseline `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers; verified on an isolated production preview.
+- [ ] Review and configure Content Security Policy and HSTS after confirming the hosting provider, required asset sources, canonical domain, and whether every subdomain supports HTTPS.
 - [ ] Implement and enforce administrator MFA before production use.
 - [ ] Implement organization membership and test cross-organization authorization for every data and file path.
 - [ ] Configure trusted proxy/edge rate limits for anonymous traffic and verify abuse controls for authentication and public forms. Custom portal mutation APIs already have account-scoped database rate limits.
@@ -53,7 +55,7 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 - [ ] Identify the reviewed source commit and confirm the release worktree is clean; use only an owner-approved private remote and push workflow.
 - [x] `npm.cmd run lint` (latest local validation)
 - [x] `npx.cmd tsc --noEmit` (latest local validation)
-- [x] `npm.cmd test` (20/20)
+- [x] `npm.cmd test` (26/26)
 - [x] `npx.cmd prisma validate` (schema validation only; no database connection)
 - [x] Isolated `npm.cmd run build -- --webpack` (Next.js 16.4.3; `.env` excluded and shared dev output untouched)
 - [ ] Run approved staging end-to-end tests for registration, verification, login, reset, role access, assignments, client review, and tenant isolation.
