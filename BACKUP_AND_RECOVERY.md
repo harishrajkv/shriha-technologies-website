@@ -11,13 +11,13 @@ The local `main` branch contains the initial snapshot (`b2d4a1e`) and verified f
 3. Before staging, inspect the candidate file list and run an approved secret scan over both the working tree and Git history. Do not print secret values in terminals, logs, or review notes. Stop if a real credential is found; remove it from the candidate snapshot and rotate it using the approved credential process. A secret in prior commits requires history cleanup and rotation before publishing.
 4. Run the relevant tests and `git diff --check`. Stage only the reviewed project files, then inspect `git diff --cached --name-only`, `git diff --cached --stat`, and `git diff --cached --check`.
 5. Commit locally only after owner approval. Do not include local environment files or generated/build artifacts.
-6. Authenticate with GitHub CLI using the browser flow when prompted. Before creating a repository or pushing, obtain the owner's separate approval. Create only `shriha-technologies-website` as a **private** repository.
+6. Authenticate with GitHub CLI using the browser flow when prompted, then run `gh auth setup-git` to enable Git's credential helper. Before creating a repository or pushing, obtain the owner's separate approval. Create only `shriha-technologies-website` as a **private** repository.
 7. Configure `origin` only for the approved private repository. Before every push, verify the repository visibility, inspect the exact commit and staged/worktree state, and obtain push approval.
 8. Push the approved branch. Verify the pushed commit with `git ls-remote origin refs/heads/main` and confirm `isPrivate` is `true` using `gh repo view OWNER/shriha-technologies-website --json name,isPrivate,url`. Do not expose CLI credentials or authentication tokens.
 
 ## Restoring a working copy
 
-1. On a trusted machine with Git and GitHub CLI installed, authenticate to the approved GitHub account using `gh auth login --web --git-protocol https`.
+1. On a trusted machine with Git and GitHub CLI installed, authenticate to the approved GitHub account using `gh auth login --web --git-protocol https`, then configure Git with `gh auth setup-git`.
 2. Replace `OWNER` below with the verified GitHub owner and clone the private repository:
 
    ```powershell
