@@ -2,7 +2,7 @@
 
 ## Current state
 
-The local `main` branch contains the initial snapshot (`b2d4a1e`) and the verified website/recovery checkpoint (`0b59cf4`); the worktree was clean after that commit. GitHub CLI is installed and authenticated. A private GitHub repository and remote have not yet been created, and nothing has been pushed. Do not treat GitHub as a backup until the remote is verified private and the intended commit is present there.
+The local `main` branch contains the initial snapshot (`b2d4a1e`) and verified follow-up checkpoints (`0b59cf4`, `b5ce8ce`). The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) was created after owner approval, and `origin` points to it. GitHub CLI is installed and authenticated. No commit has been pushed yet, so GitHub is not yet a verified source backup.
 
 ## Creating a verified backup
 
