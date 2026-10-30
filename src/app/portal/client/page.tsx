@@ -1,0 +1,137 @@
+import type { Metadata } from "next";
+import ClientDeliverableReviewActions from "@/components/client-deliverable-review-actions";
+import ClientQuoteRequestForm from "@/components/client-quote-request-form";
+import PortalSetupNotice from "@/components/portal-setup-notice";
+import PortalShell from "@/components/portal-shell";
+import { requirePortalRole } from "@/lib/portal-access";
+import { prisma } from "@/lib/prisma";
+import { getPortalSetupIssue } from "@/lib/portal-config";
+
+export const metadata: Metadata = {
+  title: "Client Workspace",
+  robots: { index: false, follow: false },
+};
+
+export const instant = false;
+
+function formatCurrency(amount: number, currency: string) {
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency,
+  }).format(amount);
+}
+
+export default async function ClientPortalPage() {
+  const setupIssue = getPortalSetupIssue();
+  if (setupIssue) {
+    return <main className="portal-main"><div className="section-wrap"><PortalSetupNotice message={setupIssue} /></div></main>;
+  }
+
+  const { user } = await requirePortalRole(["client"]);
+  const [projects, quoteRequests, deliverables, invoices] = await Promise.all([
+    prisma.project.findMany({
+      where: { clientId: user.id },
+      orderBy: { updatedAt: "desc" },
+      take: 10,
+    }),
+    prisma.quoteRequest.findMany({
+      where: { clientId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }),
+    prisma.deliverable.findMany({
+      where: { project: { clientId: user.id } },
+      orderBy: { submittedAt: "desc" },
+      take: 10,
+      include: { project: { select: { title: true } } },
+    }),
+    prisma.invoice.findMany({
+      where: { clientId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }),
+  ]);
+
+  return (
+    <PortalShell name={user.name} role="client">
+      <div className="portal-page-heading">
+        <p className="eyebrow">Client workspace / Overview</p>
+        <h1>Welcome, {user.name.split(" ")[0]}.</h1>
+        <p>Your project information and quotation requests, in one place.</p>
+      </div>
+      <div className="portal-stat-grid">
+        <article className="portal-stat-card"><span>ACTIVE PROJECTS</span><strong>{projects.length}</strong></article>
+        <article className="portal-stat-card"><span>QUOTE REQUESTS</span><strong>{quoteRequests.length}</strong></article>
+        <article className="portal-stat-card"><span>DELIVERABLES</span><strong>{deliverables.length}</strong></article>
+        <article className="portal-stat-card"><span>INVOICES</span><strong>{invoices.length}</strong></article>
+      </div>
+
+      <section className="portal-panel">
+        <div className="portal-panel-heading"><div><p className="eyebrow">Projects</p><h2>Your projects</h2></div></div>
+        {projects.length === 0 ? (
+          <p className="portal-empty">Projects will appear here once they are assigned to your account.</p>
+        ) : (
+          <div className="portal-record-list">
+            {projects.map((project) => (
+              <article className="portal-record" key={project.id}>
+                <div><h3>{project.title}</h3><p>Updated {project.updatedAt.toLocaleDateString("en-GB")}</p></div>
+                <span className="portal-status">{project.status}</span>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="portal-panel">
+        <div className="portal-panel-heading"><div><p className="eyebrow">Quotation requests</p><h2>Request a quote</h2></div></div>
+        <ClientQuoteRequestForm />
+        {quoteRequests.length > 0 && (
+          <div className="portal-record-list portal-spaced-list">
+            {quoteRequests.map((quote) => (
+              <article className="portal-record" key={quote.id}>
+                <div><h3>{quote.title}</h3><p>Submitted {quote.createdAt.toLocaleDateString("en-GB")}</p></div>
+                <span className="portal-status">{quote.status}</span>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="portal-two-column">
+        <section className="portal-panel">
+          <div className="portal-panel-heading"><div><p className="eyebrow">Deliverables</p><h2>Review progress</h2></div></div>
+          {deliverables.length === 0 ? (
+            <p className="portal-empty">Submitted deliverables will appear here for review.</p>
+          ) : (
+            <div className="portal-record-list">
+              {deliverables.map((item) => (
+                <article className="portal-record" key={item.id}>
+                  <div><h3>{item.name}</h3><p>{item.project.title}{item.description ? ` · ${item.description}` : ""}</p></div>
+                  <span className="portal-status">{item.status}</span>
+                  {item.status === "submitted" && (
+                    <ClientDeliverableReviewActions deliverableId={item.id} />
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="portal-panel">
+          <div className="portal-panel-heading"><div><p className="eyebrow">Billing</p><h2>Invoices</h2></div></div>
+          {invoices.length === 0 ? (
+            <p className="portal-empty">Invoices issued to your account will appear here.</p>
+          ) : (
+            <div className="portal-record-list">
+              {invoices.map((invoice) => (
+                <article className="portal-record" key={invoice.id}>
+                  <div><h3>{invoice.invoiceNumber}</h3><p>{formatCurrency(Number(invoice.amount), invoice.currency)}</p></div>
+                  <span className="portal-status">{invoice.status}</span>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </PortalShell>
+  );
+}

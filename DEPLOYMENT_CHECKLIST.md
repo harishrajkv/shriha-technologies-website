@@ -1,0 +1,69 @@
+# Production deployment readiness
+
+**Current decision: NOT READY FOR PRODUCTION.** This is a preparation checklist, not authorization to provision services, run migrations, change DNS, send mail, or deploy.
+
+## Application and hosting
+
+- [ ] Select an approved hosting provider and confirm it supports the application's Next.js Node.js runtime and Prisma PostgreSQL adapter.
+- [ ] Confirm the hosting region, business data-residency requirements, PostgreSQL connection limits, pooling mode, and TLS configuration.
+- [ ] Configure separate development, staging, and production environments and secret stores. Never copy a local `.env` file into a deployment artifact.
+- [ ] Set the canonical HTTPS origin in `BETTER_AUTH_URL` and review trusted-origin/cookie behavior behind the hosting proxy.
+- [ ] Confirm the host serves server-only code and credentials only from the server runtime; do not enable edge deployment without reviewing the `pg` adapter compatibility.
+- [ ] Configure custom-domain and DNS changes only after the owner approves the target records and rollout window.
+
+## Environment variables
+
+Set values only in the hosting platform's secret manager. This checklist intentionally contains names and purposes, not values.
+
+| Variable | Production requirement |
+|---|---|
+| `BETTER_AUTH_SECRET` | Unique high-entropy secret, minimum 32 characters; never reuse development value. |
+| `BETTER_AUTH_URL` | Exact canonical HTTPS origin for the deployed application. |
+| `DATABASE_URL` | Runtime connection to the approved production database, using the provider's recommended pooler where applicable. |
+| `DIRECT_URL` | Direct migration connection to the same approved production branch/database. Verify branch identity independently before any migration operation. |
+| `MICROSOFT_TENANT_ID` | Required only for the owner-approved Graph mail integration. |
+| `MICROSOFT_CLIENT_ID` | Required only for the owner-approved Graph mail integration. |
+| `MICROSOFT_CLIENT_SECRET` | Server-only secret; rotate through the approved identity process and never log it. |
+| `MICROSOFT_MAILBOX` | Approved sender mailbox; the existing development configuration uses the support mailbox, but production sending still requires explicit approval. |
+| `INITIAL_ADMIN_EMAILS` | Configure only for an explicitly approved administrator bootstrap; remove or lock down after bootstrap according to the reviewed operating procedure. |
+| `ODOO_BASE_URL`, `ODOO_DATABASE`, `ODOO_USERNAME`, `ODOO_API_KEY` | Leave unset until the Odoo version, test instance, system-of-record mapping, least-privilege identity, and synchronization design are approved. |
+
+## Data, migrations, backup, and recovery
+
+- [ ] Obtain explicit approval before any production database read/write, migration, bootstrap, data import, or destructive operation.
+- [ ] Review every migration's SQL and data-preservation properties; verify `DATABASE_URL` and `DIRECT_URL` target the intended environment without printing connection strings.
+- [ ] Take a provider-supported backup/restore point before an approved production migration.
+- [ ] Test restore into an isolated recovery target and document recovery point/time objectives; do not test restoration by overwriting production.
+- [ ] Apply reviewed migrations through a controlled release process only after approval. The development migration history does not itself authorize production deployment.
+- [ ] Define rollback behavior for both application code and schema changes before release.
+
+## Security, privacy, and operations
+
+- [ ] Implement and enforce administrator MFA before production use.
+- [ ] Implement organization membership and test cross-organization authorization for every data and file path.
+- [ ] Configure trusted proxy/edge rate limits for anonymous traffic and verify abuse controls for authentication and public forms. Custom portal mutation APIs already have account-scoped database rate limits.
+- [ ] Select and approve private object storage before enabling uploads; define file limits, accepted types, malware scanning, retention, access logging, and deletion behavior.
+- [ ] Approve the privacy/cookie/terms draft content, consent behavior, data retention, account export/deletion, and incident-response procedures with qualified reviewers before removing draft notices or enabling indexing.
+- [ ] Configure monitoring, alert routing, uptime checks, database health signals, and secret-safe structured logs. Confirm tokens, passwords, reset links, and request bodies are excluded.
+- [ ] Define support ownership, backup review cadence, access review cadence, and emergency credential rotation.
+
+## Release checks
+
+- [x] `npm.cmd run lint` (latest local validation)
+- [x] `npx.cmd tsc --noEmit` (latest local validation)
+- [x] `npm.cmd test` (20/20)
+- [x] `npx.cmd prisma validate` (schema validation only; no database connection)
+- [x] Isolated `npm.cmd run build -- --webpack` (Next.js 16.4.3; `.env` excluded and shared dev output untouched)
+- [ ] Run approved staging end-to-end tests for registration, verification, login, reset, role access, assignments, client review, and tenant isolation.
+- [ ] Confirm no test credentials/users or mock integration results are being represented as production data.
+- [ ] Obtain business, security, privacy, and deployment approval; schedule the release and verify the rollback plan.
+
+## Known blockers
+
+- Administrator MFA is not implemented.
+- Organization memberships and cross-organization isolation are not implemented.
+- Complete client, freelancer, and administrator workflows remain partial; the current deliverable flow stores text summaries only.
+- Secure object storage and file workflows are not configured.
+- Odoo synchronization and non-email Microsoft 365 workflows are not implemented.
+- Public enquiry persistence/delivery and company/legal approval of the new noindex legal-page drafts are unresolved.
+- Production monitoring, restore verification, and release acceptance have not been completed.
