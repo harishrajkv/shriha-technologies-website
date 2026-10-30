@@ -48,6 +48,8 @@ export function getDeliverableDecisionStatus(
   return decision === "approve" ? "approved" : "changes_requested";
 }
 
+export const openQuoteRequestStatuses = ["submitted", "in_review", "responded"] as const;
+
 const quoteRequestTransitions = new Map<string, readonly string[]>([
   ["submitted", ["in_review", "closed"]],
   ["in_review", ["responded", "closed"]],

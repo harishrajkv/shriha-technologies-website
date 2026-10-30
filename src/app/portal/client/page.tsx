@@ -28,7 +28,20 @@ export default async function ClientPortalPage() {
   }
 
   const { user } = await requirePortalRole(["client"]);
-  const [projects, quoteRequests, deliverables, invoices] = await Promise.all([
+  const [
+    projectCount,
+    quoteRequestCount,
+    deliverableCount,
+    invoiceCount,
+    projects,
+    quoteRequests,
+    deliverables,
+    invoices,
+  ] = await Promise.all([
+    prisma.project.count({ where: { clientId: user.id } }),
+    prisma.quoteRequest.count({ where: { clientId: user.id } }),
+    prisma.deliverable.count({ where: { project: { clientId: user.id } } }),
+    prisma.invoice.count({ where: { clientId: user.id } }),
     prisma.project.findMany({
       where: { clientId: user.id },
       orderBy: { updatedAt: "desc" },
@@ -60,10 +73,10 @@ export default async function ClientPortalPage() {
         <p>Your project information and quotation requests, in one place.</p>
       </div>
       <div className="portal-stat-grid">
-        <article className="portal-stat-card"><span>ACTIVE PROJECTS</span><strong>{projects.length}</strong></article>
-        <article className="portal-stat-card"><span>QUOTE REQUESTS</span><strong>{quoteRequests.length}</strong></article>
-        <article className="portal-stat-card"><span>DELIVERABLES</span><strong>{deliverables.length}</strong></article>
-        <article className="portal-stat-card"><span>INVOICES</span><strong>{invoices.length}</strong></article>
+        <article className="portal-stat-card"><span>PROJECTS</span><strong>{projectCount}</strong></article>
+        <article className="portal-stat-card"><span>QUOTE REQUESTS</span><strong>{quoteRequestCount}</strong></article>
+        <article className="portal-stat-card"><span>DELIVERABLES</span><strong>{deliverableCount}</strong></article>
+        <article className="portal-stat-card"><span>INVOICES</span><strong>{invoiceCount}</strong></article>
       </div>
 
       <section className="portal-panel">

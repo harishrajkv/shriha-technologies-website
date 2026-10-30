@@ -27,7 +27,17 @@ export default async function FreelancerPortalPage() {
   }
 
   const { user } = await requirePortalRole(["freelancer"]);
-  const [assignments, deliverables, payments] = await Promise.all([
+  const [
+    assignmentCount,
+    deliverableCount,
+    paymentCount,
+    assignments,
+    deliverables,
+    payments,
+  ] = await Promise.all([
+    prisma.projectAssignment.count({ where: { freelancerId: user.id } }),
+    prisma.deliverable.count({ where: { submittedById: user.id } }),
+    prisma.freelancerPayment.count({ where: { freelancerId: user.id } }),
     prisma.projectAssignment.findMany({
       where: { freelancerId: user.id },
       include: { project: { select: { id: true, title: true, status: true } } },
@@ -55,9 +65,9 @@ export default async function FreelancerPortalPage() {
         <p>Assignments, submitted work and payment records linked to your account.</p>
       </div>
       <div className="portal-stat-grid portal-stat-grid-three">
-        <article className="portal-stat-card"><span>ASSIGNMENTS</span><strong>{assignments.length}</strong></article>
-        <article className="portal-stat-card"><span>SUBMISSIONS</span><strong>{deliverables.length}</strong></article>
-        <article className="portal-stat-card"><span>PAYMENT RECORDS</span><strong>{payments.length}</strong></article>
+        <article className="portal-stat-card"><span>ASSIGNMENTS</span><strong>{assignmentCount}</strong></article>
+        <article className="portal-stat-card"><span>SUBMISSIONS</span><strong>{deliverableCount}</strong></article>
+        <article className="portal-stat-card"><span>PAYMENT RECORDS</span><strong>{paymentCount}</strong></article>
       </div>
 
       <section className="portal-panel">

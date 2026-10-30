@@ -6,7 +6,10 @@ import PortalSetupNotice from "@/components/portal-setup-notice";
 import PortalShell from "@/components/portal-shell";
 import { requirePortalRole } from "@/lib/portal-access";
 import { getPortalSetupIssue } from "@/lib/portal-config";
-import { getAllowedQuoteRequestTransitions } from "@/lib/portal-policy";
+import {
+  getAllowedQuoteRequestTransitions,
+  openQuoteRequestStatuses,
+} from "@/lib/portal-policy";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -41,7 +44,7 @@ export default async function AdminPortalPage() {
     prisma.user.count({ where: { role: "freelancer" } }),
     prisma.user.count({ where: { role: "admin" } }),
     prisma.project.count(),
-    prisma.quoteRequest.count({ where: { status: { in: ["submitted", "in_review"] } } }),
+    prisma.quoteRequest.count({ where: { status: { in: [...openQuoteRequestStatuses] } } }),
     prisma.user.count({ where: { role: "freelancer", approvalStatus: "pending", emailVerified: true } }),
     prisma.user.findMany({
       where: { role: "freelancer", approvalStatus: "pending", emailVerified: true },

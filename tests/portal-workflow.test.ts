@@ -6,6 +6,7 @@ import {
   getDeliverableDecisionStatus,
   mayReceiveAssignment,
   maySubmitDeliverable,
+  openQuoteRequestStatuses,
 } from "../src/lib/portal-policy";
 import { readJsonBody } from "../src/lib/request-json";
 import { isTrustedRequestOrigin } from "../src/lib/request-origin";
@@ -33,6 +34,7 @@ test("client review decisions only transition a submitted deliverable once", () 
 });
 
 test("quotation request statuses follow the allowed forward-only workflow", () => {
+  assert.deepEqual(openQuoteRequestStatuses, ["submitted", "in_review", "responded"]);
   assert.deepEqual(getAllowedQuoteRequestTransitions("submitted"), ["in_review", "closed"]);
   assert.equal(canTransitionQuoteRequest("submitted", "in_review"), true);
   assert.equal(canTransitionQuoteRequest("in_review", "responded"), true);

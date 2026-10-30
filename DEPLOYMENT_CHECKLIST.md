@@ -30,6 +30,7 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 
 ## Data, migrations, backup, and recovery
 
+- [ ] Follow [BACKUP_AND_RECOVERY.md](./BACKUP_AND_RECOVERY.md) for private source backup and restore; verify repository privacy and the pushed commit before relying on GitHub as a backup.
 - [ ] Obtain explicit approval before any production database read/write, migration, bootstrap, data import, or destructive operation.
 - [ ] Review every migration's SQL and data-preservation properties; verify `DATABASE_URL` and `DIRECT_URL` target the intended environment without printing connection strings.
 - [ ] Take a provider-supported backup/restore point before an approved production migration.
@@ -49,6 +50,7 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 
 ## Release checks
 
+- [ ] Identify the reviewed source commit and confirm the release worktree is clean; use only an owner-approved private remote and push workflow.
 - [x] `npm.cmd run lint` (latest local validation)
 - [x] `npx.cmd tsc --noEmit` (latest local validation)
 - [x] `npm.cmd test` (20/20)
