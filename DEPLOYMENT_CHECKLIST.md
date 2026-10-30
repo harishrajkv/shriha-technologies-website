@@ -44,6 +44,7 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 - [x] Configure baseline `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers; verified on an isolated production preview.
 - [ ] Review and configure Content Security Policy and HSTS after confirming the hosting provider, required asset sources, canonical domain, and whether every subdomain supports HTTPS.
 - [ ] Complete administrator MFA rollout before production use. TOTP enrollment, recovery-code handling, sign-in challenge, and server-side admin enforcement are implemented, and the migration is applied to development. Authenticated enrollment/challenge/recovery tests and production rollout remain pending.
+- [x] Record authentication session creation/deletion using the existing audit table and revoke existing sessions after password reset; audit write failures are logged without failing authentication. Authenticated runtime coverage remains pending.
 - [ ] Implement organization membership and test cross-organization authorization for every data and file path.
 - [ ] Configure trusted proxy/edge rate limits for anonymous traffic and verify abuse controls for authentication and public forms. Custom portal mutation APIs already have account-scoped database rate limits.
 - [ ] Select and approve private object storage before enabling uploads; define file limits, accepted types, malware scanning, retention, access logging, and deletion behavior.
@@ -56,7 +57,7 @@ Set values only in the hosting platform's secret manager. This checklist intenti
 - [ ] Identify the reviewed source commit and confirm the release worktree is clean; use only an owner-approved private remote and push workflow.
 - [x] `npm.cmd run lint` (latest local validation)
 - [x] `npx.cmd tsc --noEmit` (latest local validation)
-- [x] `npm.cmd test` (26/26)
+- [x] `npm.cmd test` (28/28)
 - [x] `npx.cmd prisma validate` (schema validation only; no database connection)
 - [x] Isolated `npm.cmd run build -- --webpack` (Next.js 16.4.3; 35 routes; `.env` excluded and shared dev output untouched)
 - [ ] Run approved staging end-to-end tests for registration, verification, login, reset, role access, assignments, client review, and tenant isolation.

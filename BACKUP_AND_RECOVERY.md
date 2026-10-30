@@ -2,7 +2,7 @@
 
 ## Current state
 
-The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private. Its latest verified source backup is `979d54c2effadfed14cb4255bcd6cce6d08916b3` on `origin/main`. The current administrator MFA implementation, additive migration, and documentation updates are local and uncommitted, so they are not part of that backup yet. This is a source-code backup, not a database backup. Future commits and pushes still require the appropriate owner approvals.
+The private repository [`harishrajkv/shriha-technologies-website`](https://github.com/harishrajkv/shriha-technologies-website) is verified private. Its latest verified source backup is `6ce01e78443afa3637bc948753e91e1e955c549c` on `origin/main`. Administrator MFA and its additive migration are included in that backup; the current authentication session-audit changes are local and uncommitted. This is a source-code backup, not a database backup. Future commits and pushes still require the appropriate owner approvals.
 
 ## Creating a verified backup
 

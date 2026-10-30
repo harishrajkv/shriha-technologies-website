@@ -6,6 +6,7 @@ import { z } from "zod";
 import { trackAuthEmailDelivery } from "@/lib/auth-email-delivery";
 import { sendMicrosoftGraphMail } from "@/lib/microsoft-graph-mail";
 import { AUTH_RATE_LIMIT_WINDOW_MS } from "@/lib/portal-rate-limit-policy";
+import { buildAuthSessionAuditData } from "@/lib/auth-audit";
 import { prisma } from "@/lib/prisma";
 
 function getAuthConfiguration() {
@@ -41,6 +42,7 @@ function createAuth() {
       requireEmailVerification: true,
       minPasswordLength: 12,
       maxPasswordLength: 128,
+      revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         await trackAuthEmailDelivery(sendMicrosoftGraphMail({
           to: user.email,
@@ -89,6 +91,42 @@ function createAuth() {
       },
     },
     databaseHooks: {
+      session: {
+        create: {
+          after: async (session, context) => {
+            try {
+              await prisma.auditLog.create({
+                data: buildAuthSessionAuditData("created", session),
+              });
+            } catch (error) {
+              const message = "Failed to persist authentication session audit event.";
+              const errorName = error instanceof Error ? error.name : "UnknownError";
+              if (context) {
+                context.context.logger.error(message, { errorName });
+              } else {
+                console.error(message, { errorName });
+              }
+            }
+          },
+        },
+        delete: {
+          after: async (session, context) => {
+            try {
+              await prisma.auditLog.create({
+                data: buildAuthSessionAuditData("deleted", session),
+              });
+            } catch (error) {
+              const message = "Failed to persist authentication session audit event.";
+              const errorName = error instanceof Error ? error.name : "UnknownError";
+              if (context) {
+                context.context.logger.error(message, { errorName });
+              } else {
+                console.error(message, { errorName });
+              }
+            }
+          },
+        },
+      },
       user: {
         create: {
           before: async (user: User & Record<string, unknown>) => ({
