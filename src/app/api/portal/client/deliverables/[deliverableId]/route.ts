@@ -5,6 +5,7 @@ import { getPortalSetupIssue } from "@/lib/portal-config";
 import { organizationMembershipFilter } from "@/lib/organization-policy";
 import { getDeliverableDecisionStatus } from "@/lib/portal-policy";
 import { checkPortalRateLimit, portalRateLimitResponse } from "@/lib/portal-rate-limit";
+import { lockProjectWorkflow } from "@/lib/project-workflow-lock";
 import { prisma } from "@/lib/prisma";
 import { readJsonBody } from "@/lib/request-json";
 import { isTrustedRequestOrigin } from "@/lib/request-origin";
@@ -55,11 +56,29 @@ export async function PATCH(request: Request, { params }: DeliverableRouteProps)
 
   const { deliverableId } = await params;
   const outcome = await prisma.$transaction(async (transaction) => {
+    const target = await transaction.deliverable.findFirst({
+      where: {
+        id: deliverableId,
+        project: {
+          organization: organizationMembershipFilter(session.user.id),
+        },
+      },
+      select: { projectId: true },
+    });
+    if (!target) {
+      return "unavailable";
+    }
+
+    await lockProjectWorkflow(transaction, target.projectId);
+
     const deliverable = await transaction.deliverable.findFirst({
       where: {
         id: deliverableId,
         status: "submitted",
-        project: { organization: organizationMembershipFilter(session.user.id) },
+        project: {
+          status: "review",
+          organization: organizationMembershipFilter(session.user.id),
+        },
       },
       select: { id: true, status: true },
     });

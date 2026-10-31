@@ -17,6 +17,7 @@ test("portal rate-limit windows do not outlive shared Better Auth cleanup", () =
     portalRateLimitPolicies["client-quote-request"].windowMs,
     AUTH_RATE_LIMIT_WINDOW_MS,
   );
+  assert.equal(portalRateLimitPolicies["freelancer-project-invitation-response"].limit, 10);
 });
 
 test("rate limit allows requests through the configured maximum", () => {

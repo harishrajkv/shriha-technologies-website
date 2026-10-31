@@ -2,13 +2,26 @@ export const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60_000;
 
 export const portalRateLimitPolicies = {
   "admin-project-assignment": { limit: 20, windowMs: 60_000 },
+  "admin-project-status": { limit: 30, windowMs: 60_000 },
+  "admin-project-work-item": { limit: 30, windowMs: 60_000 },
+  "admin-task-review": { limit: 30, windowMs: 60_000 },
   "admin-quote-status": { limit: 30, windowMs: 60_000 },
+  "admin-quotation-issue": { limit: 20, windowMs: 60_000 },
+  "client-quotation-decision": { limit: 10, windowMs: 60_000 },
   "admin-freelancer-approval": { limit: 20, windowMs: 60_000 },
   "admin-organization-membership": { limit: 30, windowMs: 60_000 },
   "client-deliverable-review": { limit: 20, windowMs: 60_000 },
   "freelancer-deliverable-submit": { limit: 10, windowMs: 60_000 },
+  "freelancer-task-update": { limit: 30, windowMs: 60_000 },
+  "freelancer-project-invitation-response": { limit: 10, windowMs: 60_000 },
   "profile-update": { limit: 10, windowMs: 60_000 },
   "client-quote-request": { limit: 5, windowMs: AUTH_RATE_LIMIT_WINDOW_MS },
+  "client-support-ticket": { limit: 5, windowMs: AUTH_RATE_LIMIT_WINDOW_MS },
+  "client-support-ticket-message": { limit: 20, windowMs: 60_000 },
+  "admin-support-ticket-status": { limit: 30, windowMs: 60_000 },
+  "admin-support-ticket-message": { limit: 30, windowMs: 60_000 },
+  "admin-invoice-create": { limit: 10, windowMs: 60_000 },
+  "admin-invoice-issue": { limit: 20, windowMs: 60_000 },
 } as const;
 
 export type PortalRateLimitAction = keyof typeof portalRateLimitPolicies;

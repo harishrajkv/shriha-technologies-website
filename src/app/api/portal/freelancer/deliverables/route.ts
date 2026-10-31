@@ -4,6 +4,7 @@ import { getPortalSession } from "@/lib/portal-access";
 import { getPortalSetupIssue } from "@/lib/portal-config";
 import { maySubmitDeliverable } from "@/lib/portal-policy";
 import { checkPortalRateLimit, portalRateLimitResponse } from "@/lib/portal-rate-limit";
+import { lockProjectWorkflow } from "@/lib/project-workflow-lock";
 import { prisma } from "@/lib/prisma";
 import { readJsonBody } from "@/lib/request-json";
 import { isTrustedRequestOrigin } from "@/lib/request-origin";
@@ -53,17 +54,40 @@ export async function POST(request: Request) {
   }
 
   const deliverableId = await prisma.$transaction(async (transaction) => {
+    await lockProjectWorkflow(transaction, parsed.data.projectId);
+
     const assignment = await transaction.projectAssignment.findFirst({
       where: {
         projectId: parsed.data.projectId,
         freelancerId: user.id,
         status: "assigned",
+        project: {
+          status: "in_progress",
+          assignments: { some: { freelancerId: user.id, status: "assigned" } },
+        },
       },
       select: { id: true },
     });
 
     if (!assignment) {
       return null;
+    }
+
+    const previousSubmissions = await transaction.deliverable.findMany({
+      where: {
+        projectId: parsed.data.projectId,
+        submittedById: user.id,
+        name: parsed.data.name,
+        status: "changes_requested",
+      },
+      select: { id: true },
+    });
+
+    if (previousSubmissions.length > 0) {
+      await transaction.deliverable.updateMany({
+        where: { id: { in: previousSubmissions.map(({ id }) => id) } },
+        data: { status: "superseded" },
+      });
     }
 
     const deliverable = await transaction.deliverable.create({
@@ -79,11 +103,26 @@ export async function POST(request: Request) {
     await transaction.auditLog.create({
       data: {
         actorId: user.id,
-        action: "deliverable.submitted",
+        action: previousSubmissions.length > 0
+          ? "deliverable.resubmitted"
+          : "deliverable.submitted",
         entityType: "deliverable",
         entityId: deliverable.id,
+        details: previousSubmissions.length > 0
+          ? { supersededDeliverableIds: previousSubmissions.map(({ id }) => id) }
+          : undefined,
       },
     });
+    for (const previous of previousSubmissions) {
+      await transaction.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: "deliverable.superseded",
+          entityType: "deliverable",
+          entityId: previous.id,
+        },
+      });
+    }
 
     return deliverable.id;
   });
@@ -95,5 +134,8 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ message: "Work summary submitted for client review." }, { status: 201 });
+  return NextResponse.json(
+    { message: "Work summary submitted. An administrator can now move the project to client review." },
+    { status: 201 },
+  );
 }

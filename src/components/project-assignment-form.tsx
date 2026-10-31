@@ -61,7 +61,7 @@ export default function ProjectAssignmentForm({
   return (
     <form className="project-assignment-form" onSubmit={assignFreelancer}>
       <label>
-        Assign approved freelancer
+        Invite approved freelancer
         <select name="freelancerId" required>
           {freelancers.map((freelancer) => (
             <option key={freelancer.id} value={freelancer.id}>
@@ -71,7 +71,7 @@ export default function ProjectAssignmentForm({
         </select>
       </label>
       <button className="approval-button approval-button-approve" disabled={busy} type="submit">
-        {busy ? "Assigning…" : "Assign"}
+        {busy ? "Sending invitation…" : "Send invitation"}
       </button>
       {message && <span aria-live="polite" className="portal-form-message" role="status">{message}</span>}
     </form>

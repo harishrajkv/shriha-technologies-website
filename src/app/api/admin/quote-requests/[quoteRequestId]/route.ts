@@ -4,6 +4,7 @@ import { getAuthenticatedPortalSession } from "@/lib/portal-access";
 import { getPortalSetupIssue } from "@/lib/portal-config";
 import { canTransitionQuoteRequest, mayAccessAdminPortal } from "@/lib/portal-policy";
 import { checkPortalRateLimit, portalRateLimitResponse } from "@/lib/portal-rate-limit";
+import { lockQuotationRequest } from "@/lib/quotation-lock";
 import { prisma } from "@/lib/prisma";
 import { readJsonBody } from "@/lib/request-json";
 import { isTrustedRequestOrigin } from "@/lib/request-origin";
@@ -59,7 +60,11 @@ export async function PATCH(request: Request, { params }: QuoteRequestRouteProps
   }
 
   const { quoteRequestId } = await params;
+  if (!quoteRequestId || quoteRequestId.length > 128) {
+    return NextResponse.json({ message: "Quotation request was not found." }, { status: 404 });
+  }
   const outcome = await prisma.$transaction(async (transaction) => {
+    await lockQuotationRequest(transaction, quoteRequestId);
     const quoteRequest = await transaction.quoteRequest.findUnique({
       where: { id: quoteRequestId },
       select: { id: true, status: true },
@@ -76,6 +81,30 @@ export async function PATCH(request: Request, { params }: QuoteRequestRouteProps
 
     if (updated.count !== 1) {
       return "unavailable";
+    }
+
+    if (parsed.data.status === "closed") {
+      const offeredQuotations = await transaction.quotation.findMany({
+        where: { quoteRequestId: quoteRequest.id, status: "offered" },
+        select: { id: true, expiresAt: true },
+      });
+      const now = new Date();
+      for (const quotation of offeredQuotations) {
+        const nextStatus = quotation.expiresAt <= now ? "expired" : "superseded";
+        await transaction.quotation.updateMany({
+          where: { id: quotation.id, status: "offered" },
+          data: { status: nextStatus },
+        });
+        await transaction.auditLog.create({
+          data: {
+            actorId: session.user.id,
+            action: nextStatus === "expired" ? "quotation.expired" : "quotation.superseded",
+            entityType: "quotation",
+            entityId: quotation.id,
+            details: { reason: "The quotation request was closed." },
+          },
+        });
+      }
     }
 
     await transaction.auditLog.create({

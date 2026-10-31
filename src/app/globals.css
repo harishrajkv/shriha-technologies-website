@@ -1937,6 +1937,169 @@ textarea:focus-visible {
   align-items: end;
 }
 
+.project-work-item-manager {
+  display: grid;
+  width: 100%;
+  gap: 16px;
+}
+
+.project-work-item-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.project-work-item-form {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgb(157 196 236 / 13%);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 2%);
+}
+
+.quotation-form,
+.quotation-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgb(157 196 236 / 13%);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 2%);
+}
+
+.quotation-form label {
+  display: grid;
+  gap: 6px;
+  color: #c4d2e2;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.quotation-form input,
+.quotation-form textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid rgb(155 188 222 / 18%);
+  border-radius: 7px;
+  background: rgb(3 10 21 / 65%);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.quotation-form textarea {
+  resize: vertical;
+}
+
+.quotation-form-row,
+.quotation-line-items li {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quotation-line-items {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #b6c4d4;
+  font-size: 10px;
+}
+
+.quotation-line-items li {
+  grid-template-columns: 1fr auto;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgb(157 196 236 / 8%);
+}
+
+.quotation-terms {
+  white-space: pre-wrap;
+}
+
+.quotation-acceptance {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #b6c4d4;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.quotation-acceptance input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: #51d9ef;
+}
+
+.client-quote-record {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+}
+
+.project-work-item-form label {
+  display: grid;
+  gap: 6px;
+  color: #c4d2e2;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.project-work-item-form input,
+.project-work-item-form select,
+.project-work-item-form textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid rgb(155 188 222 / 18%);
+  border-radius: 7px;
+  background: rgb(3 10 21 / 65%);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.project-work-item-form textarea {
+  resize: vertical;
+}
+
+.project-milestone {
+  padding-top: 12px;
+  border-top: 1px solid rgb(157 196 236 / 8%);
+}
+
+.project-milestone h3 {
+  margin: 0;
+  font-size: 12px;
+}
+
+.project-progress-list {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #9eafc2;
+  font-size: 10px;
+}
+
+.project-progress-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .project-assignment-form label {
   min-width: 0;
 }
@@ -1991,6 +2154,93 @@ textarea:focus-visible {
 
 .portal-admin-record {
   align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.portal-work-items {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.portal-record-actions {
+  display: grid;
+  width: min(100%, 420px);
+  gap: 12px;
+}
+
+.support-ticket-details {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.support-ticket-conversation {
+  display: grid;
+  width: 100%;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.support-ticket-messages {
+  display: grid;
+  gap: 8px;
+}
+
+.support-ticket-message {
+  padding: 12px;
+  border: 1px solid rgb(157 196 236 / 13%);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 2%);
+}
+
+.support-ticket-message p {
+  margin: 0;
+  color: #c4d2e2;
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.support-ticket-message .portal-field-hint {
+  margin-top: 8px;
+}
+
+.support-ticket-status-actions {
+  display: grid;
+  width: min(100%, 280px);
+  gap: 8px;
+}
+
+.support-ticket-status-actions label {
+  display: grid;
+  gap: 6px;
+  color: #c4d2e2;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.support-ticket-status-actions select {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid rgb(155 188 222 / 18%);
+  border-radius: 7px;
+  background: rgb(3 10 21 / 65%);
+  color: var(--foreground);
+  font-size: 11px;
+}
+
+.invoice-draft-form {
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid rgb(157 196 236 / 13%);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 2%);
+}
+
+.invoice-status-actions {
+  display: grid;
+  gap: 6px;
 }
 
 .approval-actions {
@@ -2267,6 +2517,10 @@ textarea:focus-visible {
 
   .project-assignment-form {
     width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .project-work-item-forms {
     grid-template-columns: 1fr;
   }
 

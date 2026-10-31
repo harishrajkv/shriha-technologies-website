@@ -3,7 +3,9 @@ import { z } from "zod";
 import { getAuthenticatedPortalSession } from "@/lib/portal-access";
 import { getPortalSetupIssue } from "@/lib/portal-config";
 import { mayAccessAdminPortal, mayReceiveAssignment } from "@/lib/portal-policy";
+import { canInviteProjectFreelancer } from "@/lib/project-assignment-workflow";
 import { checkPortalRateLimit, portalRateLimitResponse } from "@/lib/portal-rate-limit";
+import { lockProjectWorkflow } from "@/lib/project-workflow-lock";
 import { prisma } from "@/lib/prisma";
 import { readJsonBody } from "@/lib/request-json";
 import { isTrustedRequestOrigin } from "@/lib/request-origin";
@@ -60,10 +62,12 @@ export async function POST(request: Request, { params }: ProjectAssignmentsRoute
 
   const { projectId } = await params;
   const outcome = await prisma.$transaction(async (transaction) => {
+    await lockProjectWorkflow(transaction, projectId);
+
     const [project, freelancer] = await Promise.all([
       transaction.project.findUnique({
         where: { id: projectId },
-        select: { id: true },
+        select: { id: true, status: true },
       }),
       transaction.user.findUnique({
         where: { id: parsed.data.freelancerId },
@@ -71,9 +75,7 @@ export async function POST(request: Request, { params }: ProjectAssignmentsRoute
       }),
     ]);
 
-    if (
-      !project ||
-      !freelancer ||
+    if (!project || !freelancer ||
       !mayReceiveAssignment(
         freelancer.role,
         freelancer.approvalStatus,
@@ -83,37 +85,45 @@ export async function POST(request: Request, { params }: ProjectAssignmentsRoute
       return "unavailable";
     }
 
-    const created = await transaction.projectAssignment.createMany({
-      data: {
-        projectId: project.id,
-        freelancerId: freelancer.id,
-        status: "assigned",
-      },
-      skipDuplicates: true,
-    });
-
-    if (created.count !== 1) {
-      return "already_assigned";
+    if (project.status !== "planning") {
+      return "project_not_plannable";
     }
 
-    const assignment = await transaction.projectAssignment.findUnique({
+    const existing = await transaction.projectAssignment.findUnique({
       where: {
         projectId_freelancerId: {
           projectId: project.id,
           freelancerId: freelancer.id,
         },
       },
-      select: { id: true },
+      select: { id: true, status: true },
     });
 
-    if (!assignment) {
-      throw new Error("New project assignment could not be read after creation.");
+    if (!canInviteProjectFreelancer(project.status, existing?.status ?? null)) {
+      return "already_assigned";
     }
+
+    const assignment = existing
+      ? await transaction.projectAssignment.update({
+        where: { id: existing.id },
+        data: { status: "invited" },
+        select: { id: true },
+      })
+      : await transaction.projectAssignment.create({
+        data: {
+          projectId: project.id,
+          freelancerId: freelancer.id,
+          status: "invited",
+        },
+        select: { id: true },
+      });
 
     await transaction.auditLog.create({
       data: {
         actorId: session.user.id,
-        action: "project.freelancer_assigned",
+        action: existing
+          ? "project.freelancer_reinvited"
+          : "project.freelancer_invited",
         entityType: "projectAssignment",
         entityId: assignment.id,
       },
@@ -125,6 +135,12 @@ export async function POST(request: Request, { params }: ProjectAssignmentsRoute
   if (outcome === "already_assigned") {
     return NextResponse.json({ message: "This freelancer is already assigned to the project." }, { status: 409 });
   }
+  if (outcome === "project_not_plannable") {
+    return NextResponse.json(
+      { message: "Freelancers can only be assigned while a project is in planning." },
+      { status: 409 },
+    );
+  }
   if (outcome !== "created") {
     return NextResponse.json(
       { message: "The project or approved freelancer could not be found." },
@@ -132,5 +148,5 @@ export async function POST(request: Request, { params }: ProjectAssignmentsRoute
     );
   }
 
-  return NextResponse.json({ message: "Freelancer assigned to the project." }, { status: 201 });
+  return NextResponse.json({ message: "Freelancer invitation sent in the portal." }, { status: 201 });
 }

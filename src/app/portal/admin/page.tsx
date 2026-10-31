@@ -1,17 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import FreelancerApprovalActions from "@/components/freelancer-approval-actions";
+import InvoiceDraftForm from "@/components/invoice-draft-form";
+import InvoiceStatusActions from "@/components/invoice-status-actions";
 import OrganizationMembershipManager from "@/components/organization-membership-manager";
 import ProjectAssignmentForm from "@/components/project-assignment-form";
+import ProjectWorkItemManager from "@/components/project-work-item-manager";
+import QuotationAdminForm from "@/components/quotation-admin-form";
 import QuoteRequestAdminActions from "@/components/quote-request-admin-actions";
 import PortalSetupNotice from "@/components/portal-setup-notice";
 import PortalShell from "@/components/portal-shell";
+import ProjectStatusActions from "@/components/project-status-actions";
+import SupportTicketConversation from "@/components/support-ticket-conversation";
+import SupportTicketStatusActions from "@/components/support-ticket-status-actions";
 import { requirePortalRole } from "@/lib/portal-access";
 import { getPortalSetupIssue } from "@/lib/portal-config";
 import {
   getAllowedQuoteRequestTransitions,
   openQuoteRequestStatuses,
 } from "@/lib/portal-policy";
+import {
+  getAdminSupportReplyStatus,
+  getAllowedSupportTicketTransitions,
+} from "@/lib/support-ticket-workflow";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -20,6 +31,10 @@ export const metadata: Metadata = {
 };
 
 export const instant = false;
+
+function formatCurrency(amount: number, currency: string) {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(amount);
+}
 
 export default async function AdminPortalPage() {
   const setupIssue = getPortalSetupIssue();
@@ -43,6 +58,9 @@ export default async function AdminPortalPage() {
     recentAudit,
     organizations,
     eligibleClients,
+    recentInvoices,
+    recentFreelancerPayments,
+    supportTickets,
   ] = await Promise.all([
     prisma.user.count({ where: { role: "client" } }),
     prisma.user.count({ where: { role: "freelancer" } }),
@@ -67,12 +85,39 @@ export default async function AdminPortalPage() {
         assignments: {
           include: { freelancer: { select: { id: true, name: true } } },
         },
+        milestones: {
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+          take: 20,
+          include: {
+            tasks: {
+              orderBy: { createdAt: "asc" },
+              take: 30,
+              include: {
+                assignments: { include: { freelancer: { select: { name: true } } } },
+              },
+            },
+          },
+        },
+        tasks: {
+          where: { milestoneId: null },
+          orderBy: { createdAt: "asc" },
+          take: 30,
+          include: {
+            assignments: { include: { freelancer: { select: { name: true } } } },
+          },
+        },
       },
       orderBy: { updatedAt: "desc" },
       take: 20,
     }),
     prisma.quoteRequest.findMany({
-      include: { client: { select: { name: true } } },
+      include: {
+        client: { select: { name: true } },
+        quotations: {
+          orderBy: { revision: "desc" },
+          take: 3,
+        },
+      },
       orderBy: { createdAt: "desc" },
       take: 20,
     }),
@@ -108,6 +153,36 @@ export default async function AdminPortalPage() {
       orderBy: { name: "asc" },
       take: 100,
     }),
+    prisma.invoice.findMany({
+      include: {
+        project: { select: { title: true } },
+        client: { select: { name: true } },
+        organization: { select: { name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    }),
+    prisma.freelancerPayment.findMany({
+      include: {
+        project: { select: { title: true } },
+        freelancer: { select: { name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    }),
+    prisma.supportTicket.findMany({
+      orderBy: { updatedAt: "desc" },
+      take: 30,
+      include: {
+        organization: { select: { name: true } },
+        createdBy: { select: { name: true } },
+        messages: {
+          orderBy: { createdAt: "desc" },
+          take: 20,
+          include: { author: { select: { name: true, role: true } } },
+        },
+      },
+    }),
   ]);
 
   return (
@@ -136,7 +211,7 @@ export default async function AdminPortalPage() {
           </div>
         </div>
         <p className="portal-field-hint">
-          This tracks request status only; pricing and customer responses are not stored in the portal.
+          Quotes are versioned and published to the client portal. No email, invoice, or payment is created.
         </p>
         {recentQuoteRequests.length === 0 ? (
           <p className="portal-empty">Quotation requests will appear here when submitted.</p>
@@ -154,11 +229,58 @@ export default async function AdminPortalPage() {
                     <summary>View request details</summary>
                     <p>{quoteRequest.description}</p>
                   </details>
+                  {quoteRequest.quotations.map((quotation) => (
+                    <p className="portal-field-hint" key={quotation.id}>
+                      Revision {quotation.revision} · {formatCurrency(Number(quotation.totalAmount), quotation.currency)} · {quotation.status}
+                    </p>
+                  ))}
                 </div>
                 <span className="portal-status">{quoteRequest.status.replaceAll("_", " ")}</span>
                 <QuoteRequestAdminActions
                   nextStatuses={getAllowedQuoteRequestTransitions(quoteRequest.status)}
                   quoteRequestId={quoteRequest.id}
+                />
+                {quoteRequest.status !== "closed" && (
+                  <QuotationAdminForm quoteRequestId={quoteRequest.id} />
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="portal-panel">
+        <div className="portal-panel-heading">
+          <div><p className="eyebrow">Client support</p><h2>Support queue</h2></div>
+        </div>
+        <p className="portal-field-hint">
+          Replies are visible in the client portal. No email or external helpdesk integration is active.
+        </p>
+        {supportTickets.length === 0 ? (
+          <p className="portal-empty">Support tickets will appear here when opened.</p>
+        ) : (
+          <div className="portal-record-list">
+            {supportTickets.map((ticket) => (
+              <article className="portal-record portal-admin-record" key={ticket.id}>
+                <div className="support-ticket-details">
+                  <h3>{ticket.title}</h3>
+                  <p>{ticket.organization.name} · {ticket.category.replaceAll("_", " ")} · Opened by {ticket.createdBy.name}</p>
+                  <SupportTicketConversation
+                    allowReply={getAdminSupportReplyStatus(ticket.status) !== null}
+                    messages={ticket.messages.map((message) => ({
+                      id: message.id,
+                      body: message.body,
+                      createdAt: message.createdAt.toISOString(),
+                      authorName: message.author.name,
+                      authorRole: message.author.role,
+                    }))}
+                    replyUrl={`/api/admin/support-tickets/${encodeURIComponent(ticket.id)}/messages`}
+                  />
+                </div>
+                <span className="portal-status">{ticket.status.replaceAll("_", " ")}</span>
+                <SupportTicketStatusActions
+                  nextStatuses={getAllowedSupportTicketTransitions(ticket.status)}
+                  ticketId={ticket.id}
                 />
               </article>
             ))}
@@ -179,7 +301,9 @@ export default async function AdminPortalPage() {
           <div className="portal-record-list">
             {recentProjects.map((project) => {
               const assignedFreelancerIds = new Set(
-                project.assignments.map((assignment) => assignment.freelancer.id),
+                project.assignments
+                  .filter((assignment) => assignment.status === "invited" || assignment.status === "assigned")
+                  .map((assignment) => assignment.freelancer.id),
               );
               const availableFreelancers = approvedFreelancers.filter(
                 (freelancer) => !assignedFreelancerIds.has(freelancer.id),
@@ -192,16 +316,43 @@ export default async function AdminPortalPage() {
                     <p>Project status: {project.status}</p>
                     {project.assignments.length > 0 && (
                       <p>
-                        Assigned: {project.assignments
-                          .map((assignment) => assignment.freelancer.name)
+                        Freelancer invitations: {project.assignments
+                          .map((assignment) => `${assignment.freelancer.name} (${assignment.status})`)
                           .join(", ")}
                       </p>
                     )}
                   </div>
-                  <ProjectAssignmentForm
-                    freelancers={availableFreelancers}
-                    projectId={project.id}
-                  />
+                  <div className="portal-record-actions">
+                    {project.status === "planning" ? (
+                      <ProjectAssignmentForm
+                        freelancers={availableFreelancers}
+                        projectId={project.id}
+                      />
+                    ) : (
+                      <p className="portal-field-hint">Assignments are locked after project start.</p>
+                    )}
+                    <ProjectStatusActions
+                      currentStatus={project.status}
+                      projectId={project.id}
+                    />
+                    {project.status === "completed" && (
+                      <InvoiceDraftForm projectId={project.id} />
+                    )}
+                  </div>
+                  <div className="portal-work-items">
+                    <ProjectWorkItemManager
+                      freelancers={approvedFreelancers.filter((freelancer) =>
+                        project.assignments.some((assignment) =>
+                          assignment.freelancer.id === freelancer.id &&
+                          assignment.status === "assigned",
+                        ),
+                      )}
+                      milestones={project.milestones}
+                      projectId={project.id}
+                      projectStatus={project.status}
+                      ungroupedTasks={project.tasks}
+                    />
+                  </div>
                 </article>
               );
             })}
@@ -221,6 +372,70 @@ export default async function AdminPortalPage() {
           Only administrators can change membership; no invitation emails are sent.
         </p>
         <OrganizationMembershipManager clients={eligibleClients} organizations={organizations} />
+      </section>
+
+      <section className="portal-two-column">
+        <div className="portal-panel">
+          <div className="portal-panel-heading">
+            <div><p className="eyebrow">Financial tracking</p><h2>Recent invoices</h2></div>
+          </div>
+          {recentInvoices.length === 0 ? (
+            <p className="portal-empty">Invoice records will appear here when issued.</p>
+          ) : (
+            <div className="portal-record-list">
+              {recentInvoices.map((invoice) => (
+                <article className="portal-record" key={invoice.id}>
+                  <div>
+                    <h3>{invoice.invoiceNumber} · {formatCurrency(Number(invoice.amount), invoice.currency)}</h3>
+                    <p>{invoice.client.name} · {invoice.organization.name} · {invoice.project.title}</p>
+                    <p>
+                      {invoice.dueAt
+                        ? `Due ${invoice.dueAt.toLocaleDateString("en-GB")}`
+                        : "No due date recorded"}
+                      {invoice.paidAt
+                        ? ` · Paid ${invoice.paidAt.toLocaleDateString("en-GB")}`
+                        : ""}
+                    </p>
+                  </div>
+                  <span className="portal-status">{invoice.status}</span>
+                  {invoice.status === "draft" && (
+                    <InvoiceStatusActions
+                      invoiceId={invoice.id}
+                      invoiceNumber={invoice.invoiceNumber}
+                    />
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="portal-panel">
+          <div className="portal-panel-heading">
+            <div><p className="eyebrow">Financial tracking</p><h2>Freelancer payment records</h2></div>
+          </div>
+          {recentFreelancerPayments.length === 0 ? (
+            <p className="portal-empty">Freelancer payment records will appear here when recorded.</p>
+          ) : (
+            <div className="portal-record-list">
+              {recentFreelancerPayments.map((payment) => (
+                <article className="portal-record" key={payment.id}>
+                  <div>
+                    <h3>{payment.freelancer.name} · {formatCurrency(Number(payment.amount), payment.currency)}</h3>
+                    <p>{payment.project.title}</p>
+                    <p>
+                      {payment.periodStart && payment.periodEnd
+                        ? `${payment.periodStart.toLocaleDateString("en-GB")} – ${payment.periodEnd.toLocaleDateString("en-GB")}`
+                        : payment.paidAt
+                          ? `Paid ${payment.paidAt.toLocaleDateString("en-GB")}`
+                          : "Payment period not recorded"}
+                    </p>
+                  </div>
+                  <span className="portal-status">{payment.status}</span>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       <section className="portal-panel">
